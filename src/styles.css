@@ -6338,6 +6338,11 @@ html.vt-running .screen.session-live > .topbar {
   gap: 10px;
 }
 
+/* Ícone + texto centralizados juntos (sem o espaço que centraliza só o texto). */
+.stk-actions .btn:has(> svg:first-child)::after {
+  display: none;
+}
+
 .stk-hint {
   margin: 0;
   font-size: 12px;
