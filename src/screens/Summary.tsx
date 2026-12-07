@@ -44,8 +44,8 @@ export function Summary() {
     if (!session || session.deleted) return { session: undefined };
     const items = await sessionItemsOf(sessionId);
     const records = session.status === 'done' ? await sessionRecords(session, items) : [];
-    // Para o adesivo: os dias com treino (semana, mês e sequência) e a meta.
-    const dates = (await doneSessions()).map((s) => s.date);
+    // Para o adesivo: os treinos de cada dia (semana, mês e sequência) e a meta.
+    const dates = (await doneSessions()).map((s) => ({ date: s.date, title: s.title }));
     const goal = (await getProfile()).weeklyGoal;
     return { session, items, records, dates, goal };
   }, [sessionId]);

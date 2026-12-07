@@ -1,20 +1,25 @@
 /**
- * Adesivos do treino para o Instagram: imagens PNG de fundo transparente, desenhadas no próprio
- * celular (nada sai dele). No Story, o adesivo é colado por cima de uma foto e dá para mover e
- * mudar o tamanho.
+ * Adesivos do treino para o Instagram: imagens PNG de fundo transparente (ou com um cartão escuro),
+ * desenhadas no próprio celular (nada sai dele). No Story, o adesivo é colado por cima de uma foto
+ * e dá para mover e mudar o tamanho.
  */
 import { addDays, fromISODate, monthName, num, pad2, shortDate, todayISO, weekStart } from './format';
 
-export type StickerKind = 'semana' | 'linha' | 'pilula' | 'anel' | 'mes' | 'numero';
+export type StickerKind = 'semana' | 'coluna' | 'lista' | 'linha' | 'pilula' | 'anel' | 'mes' | 'numero';
 
 export const STICKERS: { kind: StickerKind; label: string }[] = [
   { kind: 'semana', label: 'Semana' },
+  { kind: 'coluna', label: 'Coluna' },
+  { kind: 'lista', label: 'Lista' },
   { kind: 'linha', label: 'Números' },
   { kind: 'pilula', label: 'Pílulas' },
   { kind: 'anel', label: 'Anel' },
   { kind: 'mes', label: 'Mês' },
   { kind: 'numero', label: 'Destaque' },
 ];
+
+/** As Pílulas já têm fundo próprio: a opção de fundo escuro não vale para elas. */
+export const hasOwnBackground = (kind: StickerKind) => kind === 'pilula';
 
 export interface StickerData {
   /** "A · Peito e Tríceps" */
@@ -28,6 +33,8 @@ export interface StickerData {
   km: number;
   /** Domingo a sábado da semana do treino: treinou ou não. */
   week: boolean[];
+  /** Domingo a sábado: o nome do treino de cada dia ('' sem treino). */
+  dayTitles: string[];
   goal: number;
   /** Semanas seguidas na meta até a semana do treino. */
   streak: number;
@@ -61,18 +68,26 @@ export function weeklyStreak(byWeek: Map<string, Set<string>>, goal: number, ref
 /** Junta os números do treino e da semana/mês dele para os adesivos. */
 export function stickerData(
   s: { title: string; date: string; minutes: number | null; volume: number; sets: number; km: number },
-  trainedDates: string[],
+  sessions: { date: string; title: string }[],
   weeklyGoal: number,
 ): StickerData {
   const today = todayISO();
-  const dates = new Set(trainedDates.filter((d) => d <= today));
-  dates.add(s.date);
+  const titles = new Map<string, string>();
+  for (const x of sessions) if (x.date <= today && !titles.has(x.date)) titles.set(x.date, x.title);
+  titles.set(s.date, s.title);
   const goal = Math.min(7, Math.max(1, weeklyGoal));
   const sunday = weekStart(s.date);
-  const week = Array.from({ length: 7 }, (_, i) => dates.has(addDays(sunday, i)));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
   const ym = s.date.slice(0, 7);
-  const monthDays = [...dates].filter((d) => d.startsWith(ym)).map((d) => Number(d.slice(8)));
-  return { ...s, week, goal, streak: weeklyStreak(daysByWeek(dates), goal, s.date), monthDays };
+  const monthDays = [...titles.keys()].filter((d) => d.startsWith(ym)).map((d) => Number(d.slice(8)));
+  return {
+    ...s,
+    week: days.map((d) => titles.has(d)),
+    dayTitles: days.map((d) => titles.get(d) ?? ''),
+    goal,
+    streak: weeklyStreak(daysByWeek(titles.keys()), goal, s.date),
+    monthDays,
+  };
 }
 
 /* ------------------------------------------------------------ Textos */
@@ -95,12 +110,18 @@ function durShort(minutes: number): string {
 }
 
 const caps = (text: string) => text.toLocaleUpperCase('pt-BR');
+const DOW = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DOW_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DOW_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 /* ------------------------------------------------------------ Desenho */
 
 const FONT = '"Inter Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 /** Margem em volta do desenho, para a sombra não ser cortada. */
 const PAD = 22;
+/** Respiro dentro do cartão escuro (opção com fundo). */
+const CARD_X = 20;
+const CARD_Y = 18;
 const WHITE = '#ffffff';
 const dim = (a: number) => `rgba(255, 255, 255, ${a})`;
 const CHECK = typeof Path2D !== 'undefined' ? new Path2D('M5 12.5l4.5 4.5L19 7.5') : null;
@@ -131,25 +152,30 @@ function textW(ctx: CanvasRenderingContext2D, text: string, o: TextStyle): numbe
   return ctx.measureText(text).width;
 }
 
-/** Escreve; se não couber em `maxW`, corta com reticências. */
-function write(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, o: TextStyle, maxW?: number): void {
+/** Corta com reticências até caber em `maxW`. */
+function fit(ctx: CanvasRenderingContext2D, text: string, o: TextStyle, maxW: number): string {
   setText(ctx, o);
   let t = text;
-  if (maxW) while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -2) + '…';
+  while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -2) + '…';
+  return t;
+}
+
+function write(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, o: TextStyle, maxW?: number): void {
+  const t = maxW ? fit(ctx, text, o, maxW) : text;
+  setText(ctx, o);
   ctx.fillText(t, x, y);
 }
 
-/** Sombra leve: o branco aparece em cima de foto clara. O desfoque não segue a escala do desenho. */
-function shadow(ctx: CanvasRenderingContext2D, S: number, blur = 10, alpha = 0.35, dy = 1): void {
-  ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
-  ctx.shadowBlur = blur * S;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = dy * S;
+/** Sublinhado do dia do treino. */
+function underline(ctx: CanvasRenderingContext2D, cx: number, y: number, w: number): void {
+  ctx.fillStyle = WHITE;
+  ctx.fillRect(cx - w / 2, y, w, 2);
 }
 
 function noShadow(ctx: CanvasRenderingContext2D): void {
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
 }
 
@@ -195,14 +221,47 @@ function flame(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: numb
   });
 }
 
+/**
+ * Círculo de um dia: branco com ✓ (treinou), contorno firme (passou sem treino) ou tracejado
+ * (ainda não chegou).
+ */
+function dayDot(ctx: CanvasRenderingContext2D, cx: number, cy: number, d: number, state: 'on' | 'off' | 'future'): void {
+  const r = d / 2;
+  if (state === 'on') {
+    ctx.fillStyle = WHITE;
+    circle(ctx, cx, cy, r);
+    ctx.fill();
+    check(ctx, cx, cy, Math.round(d / 2), '#111113');
+    return;
+  }
+  ctx.save();
+  if (state === 'future') {
+    ctx.strokeStyle = dim(0.6);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3.5, 3]);
+  } else {
+    ctx.strokeStyle = dim(0.8);
+    ctx.lineWidth = 1.75;
+  }
+  circle(ctx, cx, cy, r - ctx.lineWidth / 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function dayState(d: StickerData, i: number): 'on' | 'off' | 'future' {
+  if (d.week[i]) return 'on';
+  return addDays(weekStart(d.date), i) > todayISO() ? 'future' : 'off';
+}
+
 interface Spec {
   w: number;
   h: number;
+  /** Desenha as próprias sombras (as Pílulas, que são etiquetas brancas). */
+  ownShadow?: boolean;
   paint: (ctx: CanvasRenderingContext2D, S: number) => void;
 }
 
-const DOW = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const CAP: TextStyle = { size: 10, weight: 600, track: 0.14 };
+const CAP: TextStyle = { size: 10, weight: 600, track: 0.14, color: dim(0.92) };
 
 const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) => Spec> = {
   // Os 7 dias da semana com ✓ nos que treinou.
@@ -213,31 +272,97 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     return {
       w,
       h: 128,
-      paint: (ctx, S) => {
-        shadow(ctx, S);
-        write(ctx, caps(`Minha semana · ${done} de ${d.goal}`), w / 2, 11, { ...CAP, size: 11, color: dim(0.78), align: 'center' });
-        d.week.forEach((on, i) => {
+      paint: (ctx) => {
+        write(ctx, caps(`Minha semana · ${done} de ${d.goal}`), w / 2, 11, { ...CAP, size: 11, align: 'center' });
+        d.week.forEach((_, i) => {
           const cx = 7 + 17 + i * 42;
-          const cy = 44;
-          if (on) {
-            shadow(ctx, S, 10, 0.25, 2);
-            ctx.fillStyle = WHITE;
-            circle(ctx, cx, cy, 17);
-            ctx.fill();
-            noShadow(ctx);
-            check(ctx, cx, cy, 17, '#111113');
-          } else {
-            shadow(ctx, S, 6, 0.3, 1);
-            ctx.strokeStyle = dim(0.5);
-            ctx.lineWidth = 1.5;
-            circle(ctx, cx, cy, 16.25);
-            ctx.stroke();
-          }
-          shadow(ctx, S);
-          write(ctx, DOW[i], cx, 80, { size: 11, weight: 600, color: i === dow ? WHITE : dim(0.65), align: 'center' });
+          dayDot(ctx, cx, 44, 34, dayState(d, i));
+          write(ctx, DOW[i], cx, 80, { size: 11, weight: 600, color: i === dow ? WHITE : dim(0.85), align: 'center' });
+          if (i === dow) underline(ctx, cx, 85, 10);
         });
         const line = d.minutes !== null ? `${d.title} · ${durShort(d.minutes)}` : d.title;
-        write(ctx, line, w / 2, 112, { size: 13, weight: 500, color: dim(0.9), align: 'center' }, w);
+        write(ctx, line, w / 2, 114, { size: 13, weight: 500, align: 'center' }, w);
+      },
+    };
+  },
+
+  // A semana em pé: uma coluna estreita para o canto do Story.
+  coluna: (m, d) => {
+    const done = d.week.filter(Boolean).length;
+    const dow = fromISODate(d.date).getDay();
+    const BIG: TextStyle = { size: 30, weight: 300, track: -0.03 };
+    const SMALL: TextStyle = { size: 13, weight: 600 };
+    const a = String(done);
+    const b = `/${d.goal}`;
+    const bigW = textW(m, a, BIG) + textW(m, b, BIG) + 6 + textW(m, 'dias', SMALL);
+    const w = Math.ceil(Math.max(30 + 12 + 30, textW(m, 'MINHA SEMANA', CAP), bigW));
+    return {
+      w,
+      h: 62 + 7 * 38 - 8,
+      paint: (ctx) => {
+        write(ctx, 'MINHA SEMANA', 0, 10, CAP);
+        write(ctx, a, 0, 46, BIG);
+        const aw = textW(ctx, a, BIG);
+        write(ctx, b, aw, 46, { ...BIG, color: dim(0.75) });
+        write(ctx, 'dias', aw + textW(ctx, b, BIG) + 6, 46, SMALL);
+        d.week.forEach((_, i) => {
+          const cy = 62 + i * 38 + 15;
+          write(ctx, DOW_SHORT[i], 0, cy + 4.5, { size: 13, weight: 600, color: i === dow ? WHITE : dim(0.88) });
+          if (i === dow) {
+            ctx.fillStyle = WHITE;
+            ctx.fillRect(0, cy + 9, textW(ctx, DOW_SHORT[i], { size: 13, weight: 600 }), 2);
+          }
+          dayDot(ctx, 30 + 12 + 15, cy, 30, dayState(d, i));
+        });
+      },
+    };
+  },
+
+  // A semana em pé, com o treino de cada dia.
+  lista: (m, d) => {
+    const done = d.week.filter(Boolean).length;
+    const dow = fromISODate(d.date).getDay();
+    const NAME: TextStyle = { size: 14, weight: 500 };
+    const REST: TextStyle = { size: 13, weight: 500, color: dim(0.85) };
+    const MAX_NAME = 230;
+    const names = d.dayTitles.map((t, i) => {
+      if (t) return { text: fit(m, t, NAME, MAX_NAME), style: NAME };
+      return { text: dayState(d, i) === 'future' ? '' : 'Descanso', style: REST };
+    });
+    const parts = [d.date === todayISO() ? 'Hoje' : DOW_LONG[dow]];
+    if (d.minutes !== null) parts.push(durShort(d.minutes));
+    if (d.volume > 0) parts.push(`${num(d.volume, 0)} kg`);
+    const footer = parts.join(' · ');
+    const FOOT: TextStyle = { size: 13, weight: 500 };
+    const head = `${done} de ${d.goal}`;
+    const HEAD: TextStyle = { size: 13, weight: 600 };
+    const left = 30 + 12 + 26 + 12;
+    const w = Math.ceil(
+      Math.max(
+        left + Math.max(0, ...names.map((n) => textW(m, n.text, n.style))),
+        textW(m, 'MINHA SEMANA', CAP) + 10 + textW(m, head, HEAD),
+        textW(m, footer, FOOT),
+      ),
+    );
+    const rowsTop = 24;
+    const rowsEnd = rowsTop + 7 * 36 - 6;
+    return {
+      w,
+      h: rowsEnd + 26,
+      paint: (ctx) => {
+        write(ctx, 'MINHA SEMANA', 0, 11, CAP);
+        write(ctx, head, textW(ctx, 'MINHA SEMANA', CAP) + 10, 11, HEAD);
+        names.forEach((n, i) => {
+          const cy = rowsTop + i * 36 + 15;
+          write(ctx, DOW_SHORT[i], 0, cy + 4.5, { size: 13, weight: 600, color: i === dow ? WHITE : dim(0.88) });
+          if (i === dow) {
+            ctx.fillStyle = WHITE;
+            ctx.fillRect(0, cy + 9, textW(ctx, DOW_SHORT[i], { size: 13, weight: 600 }), 2);
+          }
+          dayDot(ctx, 30 + 12 + 13, cy, 26, dayState(d, i));
+          if (n.text) write(ctx, n.text, left, cy + 5, n.style);
+        });
+        write(ctx, footer, 0, rowsEnd + 22, FOOT, w);
       },
     };
   },
@@ -250,7 +375,7 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     else if (d.km > 0) stats.push({ value: num(d.km, 1), label: 'km' });
     stats.push({ value: String(d.sets), label: d.sets === 1 ? 'Série' : 'Séries' });
     const VAL: TextStyle = { size: 24, weight: 600, track: -0.02, align: 'center' };
-    const LAB: TextStyle = { ...CAP, size: 9, color: dim(0.65), align: 'center' };
+    const LAB: TextStyle = { ...CAP, size: 9, color: dim(0.9), align: 'center' };
     const cols = stats.map((s) => Math.max(textW(m, s.value, VAL), textW(m, caps(s.label), LAB)) + 36);
     const caption = caps(`${shortName(d.title)} · ${shortDate(d.date)}`);
     const total = cols.reduce((a, b) => a + b, 0);
@@ -258,13 +383,12 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     return {
       w,
       h: 68,
-      paint: (ctx, S) => {
-        shadow(ctx, S);
-        write(ctx, caption, w / 2, 10, { ...CAP, color: dim(0.75), align: 'center' }, w);
+      paint: (ctx) => {
+        write(ctx, caption, w / 2, 10, { ...CAP, align: 'center' }, w);
         let x = (w - total) / 2;
         stats.forEach((s, i) => {
           if (i > 0) {
-            ctx.fillStyle = dim(0.35);
+            ctx.fillStyle = dim(0.5);
             ctx.fillRect(x - 0.5, 24, 1, 42);
           }
           write(ctx, s.value, x + cols[i] / 2, 48, VAL);
@@ -288,12 +412,19 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     const w1 = 8 + 30 + 10 + textW(m, t1, S1) + (t2 ? 8 + textW(m, t2, S2) : 0) + 18;
     const w2 = 12 + 13 + 6 + textW(m, t3, S3) + 12;
     const w = Math.max(w1, w2);
+    const shadow = (ctx: CanvasRenderingContext2D, S: number, alpha: number) => {
+      ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
+      ctx.shadowBlur = 24 * S;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 6 * S;
+    };
     return {
       w,
       h: 84,
+      ownShadow: true,
       paint: (ctx, S) => {
         let x = (w - w1) / 2;
-        shadow(ctx, S, 24, 0.25, 6);
+        shadow(ctx, S, 0.25);
         ctx.fillStyle = WHITE;
         roundRect(ctx, x, 0, w1, 46, 23);
         ctx.fill();
@@ -306,7 +437,7 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
         if (t2) write(ctx, t2, x + 48 + textW(ctx, t1, S1) + 8, 28.5, S2);
 
         x = (w - w2) / 2;
-        shadow(ctx, S, 24, 0.2, 6);
+        shadow(ctx, S, 0.2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
         roundRect(ctx, x, 56, w2, 28, 14);
         ctx.fill();
@@ -329,12 +460,11 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     return {
       w,
       h: 190,
-      paint: (ctx, S) => {
+      paint: (ctx) => {
         const cx = w / 2;
         const cy = 74;
-        shadow(ctx, S, 10, 0.3, 2);
         ctx.lineWidth = 7;
-        ctx.strokeStyle = dim(0.25);
+        ctx.strokeStyle = dim(0.32);
         circle(ctx, cx, cy, 66);
         ctx.stroke();
         if (done > 0) {
@@ -344,12 +474,11 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
           ctx.arc(cx, cy, 66, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, done / d.goal));
           ctx.stroke();
         }
-        shadow(ctx, S);
         const x0 = cx - (aw + bw) / 2;
         write(ctx, a, x0, cy + 10, BIG);
-        write(ctx, b, x0 + aw, cy + 10, { ...BIG, color: dim(0.55) });
-        write(ctx, 'DIAS', cx, cy + 28, { ...CAP, size: 9, color: dim(0.75), align: 'center' });
-        write(ctx, done >= d.goal ? 'Meta da semana batida' : 'Meta da semana', cx, 182, { size: 13, weight: 500, color: dim(0.9), align: 'center' });
+        write(ctx, b, x0 + aw, cy + 10, { ...BIG, color: dim(0.62) });
+        write(ctx, 'DIAS', cx, cy + 28, { ...CAP, size: 9, align: 'center' });
+        write(ctx, done >= d.goal ? 'Meta da semana batida' : 'Meta da semana', cx, 182, { size: 13, weight: 500, align: 'center' });
       },
     };
   },
@@ -369,9 +498,8 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     return {
       w,
       h: 26 + rows * 24 - 6,
-      paint: (ctx, S) => {
-        shadow(ctx, S);
-        write(ctx, caps(monthName(mo)), 0, 11, { ...CAP, color: dim(0.8) });
+      paint: (ctx) => {
+        write(ctx, caps(monthName(mo)), 0, 11, CAP);
         const n = trained.size;
         write(ctx, `${n} ${n === 1 ? 'treino' : 'treinos'}`, w, 11, { size: 12, weight: 600, align: 'right' });
         for (let day = 1; day <= days; day++) {
@@ -379,19 +507,25 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
           const x = (i % 7) * 24;
           const top = 26 + Math.floor(i / 7) * 24;
           if (trained.has(day)) {
-            shadow(ctx, S, 6, 0.25, 1);
             ctx.fillStyle = WHITE;
+            roundRect(ctx, x, top, 18, 18, 5);
+            ctx.fill();
           } else {
-            noShadow(ctx);
-            ctx.fillStyle = day > lastDay ? dim(0.1) : dim(0.24);
+            // Passou sem treino: cinza médio com contorno fino. Ainda não chegou: só o contorno, fraco.
+            if (day <= lastDay) {
+              ctx.fillStyle = dim(0.34);
+              roundRect(ctx, x, top, 18, 18, 5);
+              ctx.fill();
+            }
+            ctx.strokeStyle = day > lastDay ? dim(0.4) : dim(0.45);
+            ctx.lineWidth = 1;
+            roundRect(ctx, x + 0.5, top + 0.5, 17, 17, 4.5);
+            ctx.stroke();
           }
-          roundRect(ctx, x, top, 18, 18, 5);
-          ctx.fill();
           if (day === sel) {
-            noShadow(ctx);
             ctx.strokeStyle = '#0a84ff';
             ctx.lineWidth = 2;
-            roundRect(ctx, x + 1, top + 1, 16, 16, 4);
+            roundRect(ctx, x - 2, top - 2, 22, 22, 6.5);
             ctx.stroke();
           }
         }
@@ -414,13 +548,12 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData) =
     return {
       w,
       h: 140,
-      paint: (ctx, S) => {
-        shadow(ctx, S);
+      paint: (ctx) => {
         write(ctx, big, w / 2, 60, BIG);
-        write(ctx, label, w / 2, 86, { size: 13, weight: 500, color: dim(0.9), align: 'center' });
-        ctx.fillStyle = dim(0.55);
+        write(ctx, label, w / 2, 86, { size: 13, weight: 500, align: 'center' });
+        ctx.fillStyle = dim(0.7);
         ctx.fillRect(w / 2 - 14, 103, 28, 1.5);
-        write(ctx, caption, w / 2, 132, { ...CAP, color: dim(0.75), align: 'center' }, w);
+        write(ctx, caption, w / 2, 132, { ...CAP, align: 'center' }, w);
       },
     };
   },
@@ -436,19 +569,68 @@ export async function stickerFontsReady(): Promise<void> {
   }
 }
 
-/** Desenha o adesivo num canvas transparente, `scale` vezes maior (3 = nítido no Story). */
-export function renderSticker(kind: StickerKind, d: StickerData, scale = 3): { canvas: HTMLCanvasElement; width: number; height: number } {
+/**
+ * Pinta só a sombra de uma camada: a camada vai para fora da tela e a sombra é deslocada de volta
+ * para o lugar. Assim dá para ter duas sombras (uma curta e outra larga) sem engrossar o desenho.
+ */
+function shadowOnly(ctx: CanvasRenderingContext2D, layer: HTMLCanvasElement, blur: number, alpha: number, dy: number): void {
+  const off = layer.width + 200;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
+  ctx.shadowBlur = blur;
+  ctx.shadowOffsetX = off;
+  ctx.shadowOffsetY = dy;
+  ctx.drawImage(layer, -off, 0);
+  ctx.restore();
+}
+
+/**
+ * Desenha o adesivo num canvas transparente, `scale` vezes maior (3 = nítido no Story). Com
+ * `background`, vai dentro de um cartão escuro meio transparente (legível em qualquer foto).
+ */
+export function renderSticker(
+  kind: StickerKind,
+  d: StickerData,
+  scale = 3,
+  background = false,
+): { canvas: HTMLCanvasElement; width: number; height: number } {
   const measure = document.createElement('canvas').getContext('2d')!;
   const spec = specs[kind](measure, d);
-  const width = Math.ceil(spec.w + PAD * 2);
-  const height = Math.ceil(spec.h + PAD * 2);
-  const canvas = document.createElement('canvas');
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  const card = background && !hasOwnBackground(kind);
+  const padX = card ? CARD_X : PAD;
+  const padY = card ? CARD_Y : PAD;
+  const width = Math.ceil(spec.w + padX * 2);
+  const height = Math.ceil(spec.h + padY * 2);
+  const make = () => {
+    const c = document.createElement('canvas');
+    c.width = width * scale;
+    c.height = height * scale;
+    return c;
+  };
+
+  // O desenho numa camada, sem sombra.
+  const layer = make();
+  const lctx = layer.getContext('2d')!;
+  lctx.scale(scale, scale);
+  lctx.translate(padX, padY);
+  lctx.textBaseline = 'alphabetic';
+  spec.paint(lctx, scale);
+
+  const canvas = make();
   const ctx = canvas.getContext('2d')!;
-  ctx.scale(scale, scale);
-  ctx.translate(PAD, PAD);
-  ctx.textBaseline = 'alphabetic';
-  spec.paint(ctx, scale);
+  const S = scale;
+  if (card) {
+    ctx.fillStyle = 'rgba(12, 12, 14, 0.4)';
+    roundRect(ctx, 0, 0, canvas.width, canvas.height, 22 * S);
+    ctx.fill();
+    // No cartão, só uma sombra curta e leve.
+    shadowOnly(ctx, layer, 2 * S, 0.22, 1 * S);
+  } else if (!spec.ownShadow) {
+    // Sombra dupla: curta e mais escura colada no desenho + larga e suave para fotos claras.
+    shadowOnly(ctx, layer, 3 * S, 0.3, 1 * S);
+    shadowOnly(ctx, layer, 12 * S, 0.22, 2 * S);
+  }
+  ctx.drawImage(layer, 0, 0);
   return { canvas, width, height };
 }

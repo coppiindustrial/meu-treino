@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { renderSticker, stickerFontsReady, STICKERS, type StickerData, type StickerKind } from '../lib/stickers';
+import { hasOwnBackground, renderSticker, stickerFontsReady, STICKERS, type StickerData, type StickerKind } from '../lib/stickers';
 import { useDialogs } from './Dialogs';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 const LS_KIND = 'mt.sticker';
+const LS_BG = 'mt.stickerBg';
 
 function readKind(): StickerKind {
   try {
@@ -12,6 +13,14 @@ function readKind(): StickerKind {
     return STICKERS.some((s) => s.kind === v) ? (v as StickerKind) : 'semana';
   } catch {
     return 'semana';
+  }
+}
+
+function readBg(): boolean {
+  try {
+    return localStorage.getItem(LS_BG) === '1';
+  } catch {
+    return false;
   }
 }
 
@@ -33,6 +42,7 @@ const canCopy = () => typeof ClipboardItem !== 'undefined' && !!navigator.clipbo
 export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: () => void; data: StickerData | null }) {
   const { toast } = useDialogs();
   const [kind, setKind] = useState<StickerKind>(readKind);
+  const [bg, setBg] = useState(readBg);
   const [fonts, setFonts] = useState(false);
   const [png, setPng] = useState<Png | null>(null);
   const current = useRef<Png | null>(null);
@@ -50,7 +60,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   useEffect(() => {
     if (!open || !fonts || !data) return;
     let alive = true;
-    const { canvas, width, height } = renderSticker(kind, data, 3);
+    const { canvas, width, height } = renderSticker(kind, data, 3, bg);
     canvas.toBlob((blob) => {
       if (!alive || !blob) return;
       const next = { url: URL.createObjectURL(blob), blob, file: new File([blob], `meu-treino-${kind}.png`, { type: 'image/png' }), width, height };
@@ -61,7 +71,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
     return () => {
       alive = false;
     };
-  }, [open, fonts, kind, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, fonts, kind, bg, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(
     () => () => {
@@ -77,6 +87,17 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
     } catch {
       // sem armazenamento
     }
+  };
+
+  const toggleBg = () => {
+    setBg((v) => {
+      try {
+        localStorage.setItem(LS_BG, v ? '0' : '1');
+      } catch {
+        // sem armazenamento
+      }
+      return !v;
+    });
   };
 
   const copy = async () => {
@@ -123,6 +144,16 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
           ))}
         </div>
 
+        <div className={`stk-bg ${hasOwnBackground(kind) ? 'off' : ''}`}>
+          <span className="col grow">
+            <span>Fundo escuro</span>
+            <span className="tiny muted">{hasOwnBackground(kind) ? 'As pílulas já têm fundo' : 'Fica legível em qualquer foto, até nas claras'}</span>
+          </span>
+          <button type="button" role="switch" aria-checked={bg && !hasOwnBackground(kind)} aria-label="Fundo escuro" className="switch" disabled={hasOwnBackground(kind)} onClick={toggleBg}>
+            <span />
+          </button>
+        </div>
+
         <div className="stk-actions">
           {canCopy() && (
             <button type="button" className="btn soft" disabled={!png} onClick={copy}>
@@ -136,7 +167,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
           </button>
         </div>
         <p className="stk-hint">
-          O fundo é transparente. Copie, abra o Story do Instagram, tire ou escolha a foto e cole: o adesivo fica por cima e dá para mover e mudar o tamanho.
+          Copie, abra o Story do Instagram, tire ou escolha a foto e cole: o adesivo fica por cima e dá para mover e mudar o tamanho.
         </p>
       </div>
     </Sheet>
