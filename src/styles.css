@@ -5792,7 +5792,8 @@ html .screen > .tab-head.cal-top {
   font-weight: 400;
 }
 
-.cal-streak > span {
+.cal-streak > span,
+.cal-streak-btn {
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -5803,8 +5804,160 @@ html .screen > .tab-head.cal-top {
   text-align: center;
 }
 
-.cal-streak > span + span {
+.cal-streak > * + * {
   border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* "x semanas na meta": toca e abre a janela da meta. */
+.cal-streak-btn {
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.cal-streak-btn:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Janela "Meta semanal". */
+.goal-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.goal-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.goal-flame {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 138, 61, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.goal-hero-num {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.goal-week {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--raised);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.goal-week-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.goal-week-title.goal-ok {
+  color: #30d158;
+}
+
+.goal-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.goal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.goal-dot {
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-accent);
+}
+
+.goal-dot.done {
+  background: var(--accent);
+}
+
+.goal-dot.missed {
+  border: 2px solid #3a3a3c;
+}
+
+.goal-dot.today {
+  border: 2px solid var(--accent);
+}
+
+.goal-dot.future {
+  border: 2px dashed #3a3a3c;
+}
+
+.goal-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--raised);
+  border-bottom: 1px solid var(--raised);
+}
+
+.goal-step {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  border: 1px solid #3a3a3c;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.goal-step:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.goal-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.goal-num {
+  min-width: 22px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 /* Dom Seg Ter… em cinza, letra fina. */

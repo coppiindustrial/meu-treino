@@ -20,7 +20,7 @@ export function Profile() {
       name: { title: 'Seu nome', value: profile.name, mode: 'text' as const },
       goal: { title: 'Objetivo', value: profile.goal, mode: 'text' as const },
       heightCm: { title: 'Altura (cm)', value: profile.heightCm ? String(profile.heightCm) : '', mode: 'numeric' as const },
-      weeklyGoal: { title: 'Meta de treinos por semana', value: String(profile.weeklyGoal), mode: 'numeric' as const },
+      weeklyGoal: { title: 'Dias com treino por semana (1 a 7)', value: String(profile.weeklyGoal), mode: 'numeric' as const },
     }[field];
     const v = await prompt({ title: config.title, initial: config.value, inputMode: config.mode });
     if (v === null) return;
@@ -28,7 +28,7 @@ export function Profile() {
     else {
       const n = parseNum(v);
       if (field === 'heightCm') await saveProfile({ heightCm: n });
-      else if (n !== null && n > 0) await saveProfile({ [field]: Math.round(n) });
+      else if (n !== null && n > 0) await saveProfile({ weeklyGoal: Math.min(7, Math.round(n)) });
     }
   };
 
@@ -73,7 +73,7 @@ export function Profile() {
         </button>
         <button type="button" className="tile" style={{ border: 0, textAlign: 'left', color: 'var(--text)' }} onClick={() => edit('weeklyGoal')}>
           <span className="tiny muted">Meta semanal</span>
-          <span style={{ fontSize: 17, fontWeight: 800 }}>{profile.weeklyGoal} treinos</span>
+          <span style={{ fontSize: 17, fontWeight: 800 }}>{profile.weeklyGoal} {profile.weeklyGoal === 1 ? 'dia' : 'dias'}</span>
         </button>
       </div>
 

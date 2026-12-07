@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
-import { addDays, duration, fromISODate, monthName, pad2, relativeDay, sessionMinutes, timeHM, toISODate, todayISO } from '../lib/format';
+import { addDays, duration, fromISODate, monthName, pad2, relativeDay, sessionMinutes, timeHM, todayISO, weekStart } from '../lib/format';
 import { scrollPositions } from '../lib/nav';
 import { useStatusBarColor } from '../lib/hooks';
-import { getProfile } from '../lib/repo';
+import { getProfile, saveProfile } from '../lib/repo';
 import { doneSessions } from '../lib/stats';
 import type { Session } from '../lib/types';
 
@@ -45,13 +45,6 @@ function shiftMonth(ym: string, delta: number): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
 }
 
-/** Domingo da semana do dia (o calendário começa a semana no domingo). */
-function sundayOf(iso: string): string {
-  const d = fromISODate(iso);
-  d.setDate(d.getDate() - d.getDay());
-  return toISODate(d);
-}
-
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function Calendar() {
@@ -86,17 +79,32 @@ export function Calendar() {
   const daysByWeek = new Map<string, Set<string>>();
   for (const s of sessions) {
     if (s.date > today) continue;
-    const wk = sundayOf(s.date);
+    const wk = weekStart(s.date);
     const set = daysByWeek.get(wk) ?? new Set<string>();
     set.add(s.date);
     daysByWeek.set(wk, set);
   }
-  const goal = Math.max(1, data?.profile.weeklyGoal ?? 1);
+  const goal = Math.min(7, Math.max(1, data?.profile.weeklyGoal ?? 1));
   const hit = (wk: string) => (daysByWeek.get(wk)?.size ?? 0) >= goal;
   let streak = 0;
-  let wk = sundayOf(today);
+  let wk = weekStart(today);
   if (hit(wk)) streak++;
   for (wk = addDays(wk, -7); hit(wk); wk = addDays(wk, -7)) streak++;
+  // Esta semana (domingo a sábado), para a janela da meta.
+  const thisWeek = weekStart(today);
+  const weekDone = daysByWeek.get(thisWeek)?.size ?? 0;
+  const missing = Math.max(0, goal - weekDone);
+  // Dias que ainda dá para treinar: de hoje (se ainda não treinou) até sábado.
+  const daysLeft = 6 - fromISODate(today).getDay() + (byDate.has(today) ? 0 : 1);
+  const weekHint =
+    missing === 0
+      ? 'Meta batida! Esta semana já conta na sequência.'
+      : missing > daysLeft
+        ? 'Nesta semana não dá mais para bater a meta. A sequência recomeça no domingo.'
+        : `Faltam ${missing} ${missing === 1 ? 'dia' : 'dias'} de treino até sábado para esta semana contar.`;
+  const [goalOpen, setGoalOpen] = useState(false);
+  const setGoal = (n: number) => void saveProfile({ weeklyGoal: Math.min(7, Math.max(1, n)) });
+
   const lastDate = sessions.map((s) => s.date).filter((d) => d <= today).sort().pop();
   const restDays = lastDate ? Math.round((fromISODate(today).getTime() - fromISODate(lastDate).getTime()) / 86400000) : null;
 
@@ -133,14 +141,16 @@ export function Calendar() {
 
         {/* Semanas seguidas na meta e dias desde o último treino. */}
         <div className="cal-streak">
-          <span>
+          {/* Tocar abre a janela que explica a meta e deixa mudar. */}
+          <button type="button" className="cal-streak-btn" disabled={!data} aria-haspopup="dialog" onClick={() => setGoalOpen(true)}>
             {data && (
               <>
                 <Icon name="flame" size={15} color="#ff8a3d" />
                 {streak} {streak === 1 ? 'semana' : 'semanas'} na meta
+                <Icon name="next" size={13} stroke={2.6} color="var(--muted)" />
               </>
             )}
-          </span>
+          </button>
           <span>
             {data && (
               <>
@@ -240,6 +250,68 @@ export function Calendar() {
               <span className="grow">Adicionar treino neste dia</span>
             </Link>
           )}
+        </div>
+      </Sheet>
+
+      <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title="Meta semanal">
+        <div className="goal-sheet">
+          <div className="goal-hero">
+            <span className="goal-flame">
+              <Icon name="flame" size={26} color="#ff8a3d" />
+            </span>
+            <span className="col">
+              <span className="goal-hero-num">
+                {streak} {streak === 1 ? 'semana seguida' : 'semanas seguidas'}
+              </span>
+              <span className="small muted">
+                treinando {goal} {goal === 1 ? 'dia' : 'dias'} ou mais por semana
+              </span>
+            </span>
+          </div>
+
+          <div className="goal-week">
+            <div className="row between">
+              <span className="goal-week-title">Esta semana</span>
+              <span className={`goal-week-title ${missing === 0 ? 'goal-ok' : ''}`}>
+                {weekDone} de {goal} {goal === 1 ? 'dia' : 'dias'}
+              </span>
+            </div>
+            <div className="goal-days">
+              {HEAD.map((h, i) => {
+                const iso = addDays(thisWeek, i);
+                const done = byDate.has(iso);
+                const state = done ? 'done' : iso === today ? 'today' : iso > today ? 'future' : 'missed';
+                return (
+                  <span key={iso} className="goal-day" aria-label={`${h}${done ? ', com treino' : ''}`}>
+                    <span aria-hidden="true">{h.charAt(0)}</span>
+                    <span className={`goal-dot ${state}`} aria-hidden="true">
+                      {done && <Icon name="check" size={14} stroke={3.2} />}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+            <span className="small muted">{weekHint}</span>
+          </div>
+
+          <div className="goal-stepper">
+            <span className="col grow">
+              <span>Meta</span>
+              <span className="small muted">dias com treino por semana</span>
+            </span>
+            <button type="button" className="goal-step" aria-label="Diminuir a meta" disabled={goal <= 1} onClick={() => setGoal(goal - 1)}>
+              <Icon name="minus" size={16} stroke={2.4} />
+            </button>
+            <span className="goal-num" aria-live="polite">
+              {goal}
+            </span>
+            <button type="button" className="goal-step" aria-label="Aumentar a meta" disabled={goal >= 7} onClick={() => setGoal(goal + 1)}>
+              <Icon name="plus" size={16} stroke={2.4} />
+            </button>
+          </div>
+          <p className="goal-note">
+            A semana vai de domingo a sábado. Dois treinos no mesmo dia contam como um dia. A semana atual só entra na sequência depois de bater a meta.
+          </p>
         </div>
       </Sheet>
     </main>

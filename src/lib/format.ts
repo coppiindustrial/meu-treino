@@ -40,11 +40,10 @@ export function addDays(iso: string, days: number): string {
   return toISODate(d);
 }
 
-/** Segunda-feira da semana da data. */
+/** Domingo da semana da data: no app inteiro a semana vai de domingo a sábado (calendário, meta e tela inicial). */
 export function weekStart(iso: string): string {
   const d = fromISODate(iso);
-  const dow = (d.getDay() + 6) % 7;
-  d.setDate(d.getDate() - dow);
+  d.setDate(d.getDate() - d.getDay());
   return toISODate(d);
 }
 

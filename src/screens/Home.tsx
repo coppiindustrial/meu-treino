@@ -29,8 +29,8 @@ import { doneSessions } from '../lib/stats';
 import type { Session } from '../lib/types';
 
 const FOLDER_KEY = 'mt.homeFolder';
-const WEEK_LETTERS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
-const DAY_NAMES = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const WEEK_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 export function Home() {
   const go = useSlideNavigate();
@@ -65,8 +65,8 @@ export function Home() {
   const { program, sessions, active, profile, workouts, itemsByWorkout, weight } = data;
 
   const today = todayISO();
-  const monday = weekStart(today);
-  const week = WEEK_LETTERS.map((letter, i) => ({ letter, date: addDays(monday, i) }));
+  const sunday = weekStart(today);
+  const week = WEEK_LETTERS.map((letter, i) => ({ letter, date: addDays(sunday, i) }));
   const trainedDates = new Set(sessions.map((s) => s.date));
   const weekCount = week.filter((d) => trainedDates.has(d.date)).length;
   const monthPrefix = today.slice(0, 7);
