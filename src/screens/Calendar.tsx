@@ -8,6 +8,7 @@ import { scrollPositions } from '../lib/nav';
 import { useStatusBarColor } from '../lib/hooks';
 import { getProfile, saveProfile } from '../lib/repo';
 import { doneSessions } from '../lib/stats';
+import { daysByWeek as weeksOf, weeklyStreak } from '../lib/stickers';
 import type { Session } from '../lib/types';
 
 const HEAD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -76,20 +77,9 @@ export function Calendar() {
   for (let ym = first; ym <= current; ym = shiftMonth(ym, 1)) months.push(ym);
 
   // Sequência: semanas seguidas batendo a meta (a semana atual só conta depois de bater).
-  const daysByWeek = new Map<string, Set<string>>();
-  for (const s of sessions) {
-    if (s.date > today) continue;
-    const wk = weekStart(s.date);
-    const set = daysByWeek.get(wk) ?? new Set<string>();
-    set.add(s.date);
-    daysByWeek.set(wk, set);
-  }
+  const daysByWeek = weeksOf(sessions.map((s) => s.date), today);
   const goal = Math.min(7, Math.max(1, data?.profile.weeklyGoal ?? 1));
-  const hit = (wk: string) => (daysByWeek.get(wk)?.size ?? 0) >= goal;
-  let streak = 0;
-  let wk = weekStart(today);
-  if (hit(wk)) streak++;
-  for (wk = addDays(wk, -7); hit(wk); wk = addDays(wk, -7)) streak++;
+  const streak = weeklyStreak(daysByWeek, goal, today);
   // Esta semana (domingo a sábado), para a janela da meta.
   const thisWeek = weekStart(today);
   const weekDone = daysByWeek.get(thisWeek)?.size ?? 0;

@@ -13,9 +13,11 @@ import { db } from '../lib/db';
 import { loadText, setLabels } from '../lib/equipment';
 import { exerciseOrMissing, useExercises, type ExerciseView } from '../lib/exercises';
 import { longDate, num, plural, sessionMinutes, timeHM } from '../lib/format';
-import { reopenSession, sessionItemsOf, updateSession } from '../lib/repo';
+import { getProfile, reopenSession, sessionItemsOf, updateSession } from '../lib/repo';
 import { cardioSetText, cardioTotals, distText, formatDuration, isCardio } from '../lib/cardio';
-import { bestLoadsText, sessionRecords, summarize, type RecordHit } from '../lib/stats';
+import { bestLoadsText, doneSessions, sessionRecords, summarize, type RecordHit } from '../lib/stats';
+import { stickerData } from '../lib/stickers';
+import { StickerSheet } from '../components/StickerSheet';
 import type { Session, SessionItem } from '../lib/types';
 
 type View = 'lista' | 'detalhado';
@@ -35,13 +37,17 @@ export function Summary() {
   const { confirm, toast } = useDialogs();
   const { map } = useExercises();
   const [view, setView] = useState<View>(readView);
+  const [stickerOpen, setStickerOpen] = useState(false);
 
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
     if (!session || session.deleted) return { session: undefined };
     const items = await sessionItemsOf(sessionId);
     const records = session.status === 'done' ? await sessionRecords(session, items) : [];
-    return { session, items, records };
+    // Para o adesivo: os dias com treino (semana, mês e sequência) e a meta.
+    const dates = (await doneSessions()).map((s) => s.date);
+    const goal = (await getProfile()).weeklyGoal;
+    return { session, items, records, dates, goal };
   }, [sessionId]);
 
   const [note, setNote] = useState('');
@@ -62,7 +68,7 @@ export function Summary() {
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <LoadingScreen back="/historico" />;
-  const { session, items = [], records = [] } = data;
+  const { session, items = [], records = [], dates = [], goal = 4 } = data;
   if (!session) {
     return (
       <main className="screen no-tabs">
@@ -128,9 +134,14 @@ export function Summary() {
           )
         }
         right={
-          <Link to={`/dia/${session.id}`} className="glass pill">
-            Editar
-          </Link>
+          <span className="row" style={{ gap: 8 }}>
+            <button type="button" className="glass circle" aria-label="Adesivo para o Instagram" onClick={() => setStickerOpen(true)}>
+              <Icon name="upload" size={19} stroke={2.2} />
+            </button>
+            <Link to={`/dia/${session.id}`} className="glass pill">
+              Editar
+            </Link>
+          </span>
         }
       />
 
@@ -218,6 +229,11 @@ export function Summary() {
         />
       </label>
 
+      <StickerSheet
+        open={stickerOpen}
+        onClose={() => setStickerOpen(false)}
+        data={stickerData({ title: session.title, date: session.date, minutes, volume: stats.volume, sets: stats.setsDone, km: stats.km }, dates, goal)}
+      />
     </main>
   );
 }
