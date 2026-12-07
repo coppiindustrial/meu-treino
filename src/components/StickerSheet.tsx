@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { hasOwnBackground, renderSticker, stickerFontsReady, STICKERS, type StickerData, type StickerKind } from '../lib/stickers';
+import {
+  hasOwnBackground,
+  renderSticker,
+  stickerFontsReady,
+  stickerParts,
+  STICKERS,
+  type StickerData,
+  type StickerKind,
+  type StickerPart,
+} from '../lib/stickers';
 import { useDialogs } from './Dialogs';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 const LS_KIND = 'mt.sticker';
 const LS_BG = 'mt.stickerBg';
+const LS_HIDE = 'mt.stickerHide';
 
 function readKind(): StickerKind {
   try {
@@ -21,6 +31,16 @@ function readBg(): boolean {
     return localStorage.getItem(LS_BG) === '1';
   } catch {
     return false;
+  }
+}
+
+/** Partes escondidas (valem para todos os modelos: esconder o nome esconde em todos). */
+function readHidden(): StickerPart[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS_HIDE) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is StickerPart => typeof x === 'string') : [];
+  } catch {
+    return [];
   }
 }
 
@@ -43,6 +63,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   const { toast } = useDialogs();
   const [kind, setKind] = useState<StickerKind>(readKind);
   const [bg, setBg] = useState(readBg);
+  const [hidden, setHidden] = useState<StickerPart[]>(readHidden);
   const [fonts, setFonts] = useState(false);
   const [png, setPng] = useState<Png | null>(null);
   const current = useRef<Png | null>(null);
@@ -60,7 +81,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   useEffect(() => {
     if (!open || !fonts || !data) return;
     let alive = true;
-    const { canvas, width, height } = renderSticker(kind, data, 3, bg);
+    const { canvas, width, height } = renderSticker(kind, data, 3, bg, hidden);
     canvas.toBlob((blob) => {
       if (!alive || !blob) return;
       const next = { url: URL.createObjectURL(blob), blob, file: new File([blob], `meu-treino-${kind}.png`, { type: 'image/png' }), width, height };
@@ -71,7 +92,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
     return () => {
       alive = false;
     };
-  }, [open, fonts, kind, bg, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, fonts, kind, bg, hidden, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(
     () => () => {
@@ -87,6 +108,19 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
     } catch {
       // sem armazenamento
     }
+  };
+
+  const parts = data ? stickerParts(kind, data) : [];
+  const togglePart = (p: StickerPart) => {
+    setHidden((list) => {
+      const next = list.includes(p) ? list.filter((x) => x !== p) : [...list, p];
+      try {
+        localStorage.setItem(LS_HIDE, JSON.stringify(next));
+      } catch {
+        // sem armazenamento
+      }
+      return next;
+    });
   };
 
   const toggleBg = () => {
@@ -143,6 +177,22 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
             </button>
           ))}
         </div>
+
+        {parts.length > 0 && (
+          <div className="stk-show">
+            <span className="small muted">Mostrar</span>
+            <div className="stk-toggles">
+              {parts.map((p) => {
+                const on = !hidden.includes(p.key);
+                return (
+                  <button key={p.key} type="button" aria-pressed={on} className={`stk-tg ${on ? 'on' : ''}`} onClick={() => togglePart(p.key)}>
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className={`stk-bg ${hasOwnBackground(kind) ? 'off' : ''}`}>
           <span className="col grow">
