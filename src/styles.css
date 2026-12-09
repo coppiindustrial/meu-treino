@@ -6361,25 +6361,39 @@ html.vt-running .screen.session-live > .topbar {
   transform: scale(1.25);
 }
 
-/* Cor do destaque. Nos modelos só brancos some, mas o lugar fica. */
+/*
+ * Cor do destaque. Nos modelos só brancos as bolinhas somem e a linha se fecha devagar (o que está
+ * embaixo sobe suave); ao voltar, a linha abre e depois as bolinhas aparecem.
+ */
 .stk-colors {
   display: flex;
   align-items: center;
   gap: 2px;
+  max-height: 44px;
   margin: -4px 0;
-  transition: opacity 0.25s ease;
+  overflow: hidden;
+  transition:
+    max-height 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.25s ease 0.12s,
+    visibility 0s;
 }
 
 .stk-colors > span {
   margin-right: 8px;
 }
 
+/* Fechada: sem altura e com margem que desconta o espaço entre as linhas (14 px). */
 .stk-colors.off {
+  max-height: 0;
+  margin: -7px 0;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.25s ease,
-    visibility 0s 0.25s;
+    opacity 0.15s ease,
+    max-height 0.38s cubic-bezier(0.32, 0.72, 0, 1) 0.05s,
+    margin 0.38s cubic-bezier(0.32, 0.72, 0, 1) 0.05s,
+    visibility 0s 0.43s;
 }
 
 .stk-color {

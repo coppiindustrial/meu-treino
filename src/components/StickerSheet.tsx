@@ -126,6 +126,8 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   const track = useRef<HTMLDivElement | null>(null);
   const picks = useRef<HTMLDivElement>(null);
   const settle = useRef(0);
+  /** Modelo para onde o carrossel está deslizando sozinho (depois de tocar no nome). */
+  const aiming = useRef<number | null>(null);
   const observer = useRef<ResizeObserver | null>(null);
   const dataKey = data ? JSON.stringify(data) : '';
   const idx = Math.max(0, STICKERS.findIndex((s) => s.kind === kind));
@@ -190,7 +192,10 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   // Tocou no nome do modelo: desliza até ele e centraliza o nome.
   useEffect(() => {
     const t = track.current;
-    if (t && boxW && Math.abs(t.scrollLeft - idx * boxW) > 1) t.scrollTo({ left: idx * boxW, behavior: calm() ? 'auto' : 'smooth' });
+    if (t && boxW && Math.abs(t.scrollLeft - idx * boxW) > 1) {
+      aiming.current = idx;
+      t.scrollTo({ left: idx * boxW, behavior: calm() ? 'auto' : 'smooth' });
+    }
     const row = picks.current;
     const chip = row?.children[idx] as HTMLElement | undefined;
     if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
@@ -202,12 +207,17 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
   };
 
   // Arrastou a prévia: a bolinha acompanha na hora; o modelo muda quando o carrossel para.
+  // Enquanto desliza sozinho até o modelo tocado, não escolhe os do meio do caminho.
   const onScroll = () => {
     const t = track.current;
     if (!t || !boxW) return;
     const i = Math.min(STICKERS.length - 1, Math.max(0, Math.round(t.scrollLeft / boxW)));
     setDot(i);
     clearTimeout(settle.current);
+    if (aiming.current !== null) {
+      if (Math.abs(t.scrollLeft - aiming.current * boxW) < 2) aiming.current = null;
+      return;
+    }
     settle.current = window.setTimeout(() => {
       if (STICKERS[i].kind !== kind) pick(STICKERS[i].kind);
     }, 90);
@@ -269,7 +279,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title="Adesivo do treino">
       <div className="stk">
         <div className="stk-preview">
-          <div className="stk-track" ref={trackRef} onScroll={onScroll} data-no-sheet-drag aria-label="Prévia do adesivo">
+          <div className="stk-track" ref={trackRef} onScroll={onScroll} onTouchStart={() => (aiming.current = null)} onPointerDown={() => (aiming.current = null)} data-no-sheet-drag aria-label="Prévia do adesivo">
             {shots?.map((s, i) => (
               <StickerSlide key={STICKERS[i].kind} canvas={s.canvas} width={s.width} height={s.height} boxW={boxW} active={i === idx} />
             ))}
@@ -289,7 +299,7 @@ export function StickerSheet({ open, onClose, data }: { open: boolean; onClose: 
           ))}
         </div>
 
-        {/* Some nos modelos só brancos, mas guarda o lugar: o que está embaixo não pula. */}
+        {/* Nos modelos só brancos a linha se fecha devagar, sem deixar buraco. */}
         <div className={`stk-colors ${colored ? '' : 'off'}`} role="radiogroup" aria-label="Cor do adesivo" aria-hidden={!colored}>
           <span className="small muted">Cor</span>
           {STICKER_COLORS.map((c) => (
