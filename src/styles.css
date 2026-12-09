@@ -792,22 +792,39 @@ p {
   padding: 3px;
   display: flex;
   justify-content: flex-start;
+  transition: background-color 0.3s ease;
 }
 
 .switch[aria-checked='true'] {
   background: var(--accent);
-  justify-content: flex-end;
 }
 
+/* A bolinha desliza com um leve balanço, como no iPhone, e estica enquanto o dedo segura. */
 .switch span {
   width: 26px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: 13px;
   background: var(--text);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 1px 1px rgba(0, 0, 0, 0.16);
+  transition:
+    transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1),
+    width 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.3s ease;
 }
 
 .switch[aria-checked='true'] span {
   background: var(--on-accent);
+  transform: translateX(20px);
+}
+
+button.switch:active:not(:disabled) span {
+  width: 32px;
+}
+
+button.switch[aria-checked='true']:active:not(:disabled) span {
+  transform: translateX(14px);
 }
 
 /* ------------------------------------------------------------ Barra de abas */
@@ -6279,22 +6296,119 @@ html.vt-running .screen.session-live > .topbar {
 }
 
 /* Xadrez cinza = fundo transparente. Cinza médio, como uma foto: mostra o branco e o cartão escuro. */
+/* Altura fixa (BOX_H no StickerSheet): trocar de modelo não empurra nada para baixo. */
 .stk-preview {
-  min-height: 230px;
+  position: relative;
+  height: 300px;
   border-radius: 14px;
   background-color: #8a8a8f;
   background-image: repeating-conic-gradient(#7d7d82 0% 25%, transparent 0% 50%);
   background-size: 20px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
 }
 
-.stk-preview img {
+/* Carrossel: um modelo por largura, parando sempre em um. */
+.stk-track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.stk-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stk-slide {
+  flex: 0 0 100%;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* O desenho antigo e o novo no mesmo lugar, um sobre o outro, durante a troca. */
+.stk-slide > canvas {
+  grid-area: 1 / 1;
   display: block;
-  height: auto;
-  animation: fade 0.2s ease-out;
+}
+
+.stk-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.stk-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.stk-dots i.on {
+  background: #fff;
+  transform: scale(1.25);
+}
+
+/* Cor do destaque. Nos modelos só brancos some, mas o lugar fica. */
+.stk-colors {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px 0;
+  transition: opacity 0.25s ease;
+}
+
+.stk-colors > span {
+  margin-right: 8px;
+}
+
+.stk-colors.off {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s 0.25s;
+}
+
+.stk-color {
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.stk-color i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 0 transparent;
+  transition:
+    box-shadow 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.stk-color.on i {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px #fff;
+  transform: scale(0.9);
 }
 
 .stk-picks {
@@ -6345,10 +6459,30 @@ html.vt-running .screen.session-live > .topbar {
   gap: 8px;
 }
 
+/* Sempre numa linha (rola de lado se precisar), com a mesma altura em todos os modelos. */
 .stk-toggles {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  min-height: 32px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 0 16px;
+  scrollbar-width: none;
+  animation: fade 0.25s ease-out;
+}
+
+.stk-toggles::-webkit-scrollbar {
+  display: none;
+}
+
+.stk-tg {
+  flex: 0 0 auto;
+}
+
+.stk-none {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .stk-tg {

@@ -21,6 +21,19 @@ export const STICKERS: { kind: StickerKind; label: string }[] = [
 /** As Pílulas já têm fundo próprio: a opção de fundo escuro não vale para elas. */
 export const hasOwnBackground = (kind: StickerKind) => kind === 'pilula';
 
+/** Cores do destaque: o dia do treino, o check das Pílulas e a marca do dia no Mês. */
+export const STICKER_COLORS: { color: string; label: string }[] = [
+  { color: '#0a84ff', label: 'Azul' },
+  { color: '#40c8e0', label: 'Turquesa' },
+  { color: '#30d158', label: 'Verde' },
+  { color: '#ff9f0a', label: 'Laranja' },
+  { color: '#ff375f', label: 'Rosa' },
+  { color: '#bf5af2', label: 'Roxo' },
+];
+
+/** Anel, Números e Destaque são todos brancos: neles a cor não muda nada (e a escolha não aparece). */
+export const hasAccent = (kind: StickerKind) => kind !== 'anel' && kind !== 'linha' && kind !== 'numero';
+
 export interface StickerData {
   /** "A · Peito e Tríceps" */
   title: string;
@@ -123,6 +136,8 @@ const PAD = 22;
 const CARD_X = 20;
 const CARD_Y = 18;
 const WHITE = '#ffffff';
+/** Cor do destaque do adesivo sendo desenhado (renderSticker troca antes de pintar). */
+let accent = STICKER_COLORS[0].color;
 const dim = (a: number) => `rgba(255, 255, 255, ${a})`;
 const CHECK = typeof Path2D !== 'undefined' ? new Path2D('M5 12.5l4.5 4.5L19 7.5') : null;
 const FLAME =
@@ -229,7 +244,7 @@ function dayDot(ctx: CanvasRenderingContext2D, cx: number, cy: number, d: number
   const r = d / 2;
   if (state === 'on' || state === 'workout') {
     // O dia deste treino em azul, para chamar a atenção; os outros dias com treino em branco.
-    ctx.fillStyle = state === 'workout' ? '#0a84ff' : WHITE;
+    ctx.fillStyle = state === 'workout' ? accent : WHITE;
     circle(ctx, cx, cy, r);
     ctx.fill();
     check(ctx, cx, cy, Math.round(d / 2), state === 'workout' ? WHITE : '#111113');
@@ -476,7 +491,7 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData, s
         roundRect(ctx, x, 0, w1, 46, 23);
         ctx.fill();
         noShadow(ctx);
-        ctx.fillStyle = '#0a84ff';
+        ctx.fillStyle = accent;
         circle(ctx, x + 8 + 15, 23, 15);
         ctx.fill();
         check(ctx, x + 23, 23, 16, WHITE);
@@ -571,7 +586,7 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData, s
             ctx.stroke();
           }
           if (day === sel) {
-            ctx.strokeStyle = '#0a84ff';
+            ctx.strokeStyle = accent;
             ctx.lineWidth = 2;
             roundRect(ctx, x - 2, top - 2, 22, 22, 6.5);
             ctx.stroke();
@@ -638,6 +653,7 @@ function shadowOnly(ctx: CanvasRenderingContext2D, layer: HTMLCanvasElement, blu
 /**
  * Desenha o adesivo num canvas transparente, `scale` vezes maior (3 = nítido no Story). Com
  * `background`, vai dentro de um cartão escuro meio transparente (legível em qualquer foto).
+ * `color` é a cor do destaque, uma de STICKER_COLORS.
  */
 export function renderSticker(
   kind: StickerKind,
@@ -645,7 +661,9 @@ export function renderSticker(
   scale = 3,
   background = false,
   hidden: readonly StickerPart[] = [],
+  color = STICKER_COLORS[0].color,
 ): { canvas: HTMLCanvasElement; width: number; height: number } {
+  accent = color;
   const measure = document.createElement('canvas').getContext('2d')!;
   const spec = specs[kind](measure, d, (p) => !hidden.includes(p));
   const card = background && !hasOwnBackground(kind);
