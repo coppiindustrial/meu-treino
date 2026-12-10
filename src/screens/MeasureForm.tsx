@@ -5,7 +5,7 @@ import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { LoadingScreen, TopBar } from '../components/Layout';
-import { MEASURE_HOWTO, MeasureBody, type MeasureTag } from '../components/MeasureGuide';
+import { MEASURE_HOWTO, MeasureBody, MeasureGuideSheet, type MeasureTag } from '../components/MeasureGuide';
 import { db } from '../lib/db';
 import { num, parseNum, todayISO } from '../lib/format';
 import { compressImage } from '../lib/images';
@@ -32,6 +32,7 @@ export function MeasureForm() {
   const [loaded, setLoaded] = useState(false);
   // Medida escolhida no corpo (a do campo grande).
   const [sel, setSel] = useState(MEASURES[0].key);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   useEffect(() => {
     if (!data || loaded) return;
@@ -185,10 +186,11 @@ export function MeasureForm() {
           <span className="mb-unit">cm</span>
         </div>
         <div className="mb-howto-head">
-          <span className="mb-howto">
+          <button type="button" className="mb-howto" onClick={() => setGuideOpen(true)}>
             <Icon name="tape" size={15} stroke={1.8} />
             Como medir
-          </span>
+            <Icon name="next" size={13} stroke={2.4} />
+          </button>
           <button type="button" className="mb-next" onPointerDown={(e) => e.preventDefault()} onClick={next}>
             Próxima
             <Icon name="next" size={14} stroke={2.4} />
@@ -243,6 +245,7 @@ export function MeasureForm() {
           <Icon name="trash" size={18} /> Apagar registro
         </button>
       )}
+      <MeasureGuideSheet measure={guideOpen ? selM.key : null} name={selM.name} onClose={() => setGuideOpen(false)} />
     </main>
   );
 }

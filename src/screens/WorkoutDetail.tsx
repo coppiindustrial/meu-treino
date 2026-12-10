@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ActionMenu } from '../components/ActionMenu';
+import { ActionMenu, MenuGroup, MenuItem } from '../components/ActionMenu';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
@@ -412,6 +412,7 @@ export function WorkoutDetail() {
       <ActionMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        title={workout.name}
         actions={[
           { icon: 'sort', label: 'Reordenar exercícios', hidden: items.length < 2, onClick: () => go(`/treino/${workout.id}/reordenar`) },
           { icon: 'pencil', label: 'Editar treino', onClick: () => setEditing(true) },
@@ -613,51 +614,33 @@ function ItemMenuSheet({
         }}
         onDistUnit={(u) => setItemDistUnit('workoutItems', item.id, item.exerciseId, u)}
       />
-      <div className="list-group">
-        {total > 1 && (
-          <Link to={`/treino/${workout.id}/reordenar`} className="list-item">
-            <Icon name="sort" color="var(--text-2)" />
-            <span className="grow">Reordenar exercícios</span>
-          </Link>
-        )}
-        <Link to={`/treino/${workout.id}/substituir/${item.id}`} className="list-item">
-          <Icon name="swap" color="var(--text-2)" />
-          <span className="grow">Substituir exercício</span>
-        </Link>
+      <MenuGroup>
+        {total > 1 && <MenuItem icon="sort" label="Reordenar exercícios" to={`/treino/${workout.id}/reordenar`} />}
+        <MenuItem icon="swap" label="Substituir exercício" to={`/treino/${workout.id}/substituir/${item.id}`} />
         {index < total - 1 && (
-          <button
-            type="button"
-            className="list-item"
+          <MenuItem
+            icon="link"
+            label={item.supersetNext ? 'Tirar do superset' : 'Adicionar ao superset'}
+            sub={item.supersetNext ? undefined : 'Junta com o próximo exercício'}
             onClick={async () => {
               await toggleSuperset(item.id);
               onClose();
             }}
-          >
-            <Icon name="link" color="var(--text-2)" />
-            <span className="grow col">
-              <span>{item.supersetNext ? 'Tirar do superset' : 'Adicionar ao superset'}</span>
-              {!item.supersetNext && <span className="tiny muted">Junta com o próximo exercício</span>}
-            </span>
-          </button>
+          />
         )}
-        {showView && (
-          <Link to={`/exercicio/${item.exerciseId}`} className="list-item">
-            <Icon name="chart" color="var(--text-2)" />
-            <span className="grow">Ver exercício e progresso</span>
-          </Link>
-        )}
-        <button
-          type="button"
-          className="list-item danger"
+        {showView && <MenuItem icon="chart" label="Ver exercício e progresso" to={`/exercicio/${item.exerciseId}`} />}
+      </MenuGroup>
+      <MenuGroup>
+        <MenuItem
+          icon="x"
+          label="Remover exercício"
+          danger
           onClick={() => {
             onClose();
             void removeItem(item);
           }}
-        >
-          <Icon name="trash" />
-          <span className="grow">Remover exercício</span>
-        </button>
-      </div>
+        />
+      </MenuGroup>
     </Sheet>
   );
 }

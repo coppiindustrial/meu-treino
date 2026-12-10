@@ -4,6 +4,9 @@
   --card: #161618;
   --raised: #262628;
   --raised-2: #333336;
+  --sheet: #0e0e10;
+  --sheet-fill: #1c1c1e;
+  --sheet-fill-2: #2c2c2e;
   --border: #262629;
   --border-2: #3a3a3c;
   --border-3: #48484a;
@@ -350,6 +353,13 @@ p {
 .btn.danger {
   border-color: var(--danger-border);
   color: var(--danger);
+}
+
+/* Botão de confirmar exclusão: vermelho cheio. */
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: transparent;
+  color: #ffffff;
 }
 
 .btn.big {
@@ -793,6 +803,8 @@ p {
   background: var(--border-2);
   padding: 3px;
   display: flex;
+  /* Centro garantido também no Safari (o botão nativo dele não alinha os filhos do mesmo jeito). */
+  align-items: center;
   justify-content: flex-start;
   transition: background-color 0.3s ease;
 }
@@ -801,15 +813,16 @@ p {
   background: var(--accent);
 }
 
-/* A bolinha desliza com um leve balanço, como no iPhone, e estica enquanto o dedo segura. */
+/* A bolinha desliza com um leve balanço, como no iPhone, e estica enquanto o dedo segura.
+   Sombra por igual em volta: a sombra só embaixo escurecia a folga de baixo e a bolinha parecia subir. */
 .switch span {
   width: 26px;
   height: 26px;
   border-radius: 13px;
   background: var(--text);
   box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.15),
-    0 1px 1px rgba(0, 0, 0, 0.16);
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 0 3px rgba(0, 0, 0, 0.22);
   transition:
     transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1),
     width 0.22s cubic-bezier(0.32, 0.72, 0, 1),
@@ -1012,7 +1025,9 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   margin: 0 auto;
   max-height: 92dvh;
   overflow-y: auto;
-  background: var(--card);
+  background: var(--sheet);
+  /* Fio claro no alto para a folha escura se destacar da tela escurecida atrás. */
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
   border-radius: 22px 22px 0 0;
   padding: 8px 16px calc(var(--safe-bottom) + 20px);
   display: flex;
@@ -1047,36 +1062,121 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
 
 .sheet-handle {
   align-self: center;
-  width: 40px;
+  width: 36px;
   height: 5px;
   border-radius: 3px;
   background: var(--border-2);
   flex: 0 0 auto;
 }
 
+/* Título à esquerda e o X num círculo leve à direita. */
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.sheet-head > .col {
+  flex: 1;
+  min-width: 0;
+}
+
 .sheet-title {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* Janelas com campo e confirmações: título no meio. */
+.sheet-head.center {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
+}
+
+.sheet-head.center > .col {
+  align-items: center;
+  text-align: center;
+}
+
+.sheet-head.center .sheet-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sheet-close {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sheet-fill-2);
+  color: #aeaeb2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+/* Área de toque maior que o círculo. */
+.sheet-close::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.sheet-close:active {
+  opacity: 0.6;
+  transition-duration: 0.05s;
+}
+
+/* Texto da confirmação, no meio e logo abaixo do título. */
+.sheet-message {
+  margin: -6px 0 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+  white-space: pre-line;
 }
 
 .sheet .list-group {
-  background: var(--raised);
+  background: var(--sheet-fill);
 }
 
 .sheet .list-group > * + * {
-  border-top-color: var(--raised-2);
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .sheet .tile,
-.sheet .muscle-card {
-  background: var(--raised);
+.sheet .muscle-card,
+.sheet .seg,
+.sheet .btn.soft {
+  background: var(--sheet-fill);
 }
 
 .sheet .input,
 .sheet .select,
 .sheet .textarea {
-  background: var(--raised);
-  border-color: var(--border-2);
+  background: var(--sheet-fill);
+  border-color: transparent;
+}
+
+/* Campo da janela "Novo treino", "Renomear"...: sem borda, maior, com o nome dentro. */
+.sheet .sheet-input {
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.sheet .sheet-input:focus {
+  border-color: transparent;
 }
 
 @keyframes fade {
@@ -2326,6 +2426,13 @@ body:has(.session-screen) .rest-bar:not(.done) {
   animation: none;
 }
 
+/* Com uma janela de baixo aberta (ex.: o dia no Calendário ao voltar do resumo), o menu e o botão fixo
+   entram na foto da tela, atrás da janela; com camada própria eles ficariam por cima dela durante a animação. */
+html:has(.sheet-backdrop) .tabbar-inner,
+html:has(.sheet-backdrop) .dock {
+  view-transition-name: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.34s;
@@ -2731,8 +2838,9 @@ body:has(.session-strip) .rest-bar {
 .glass.pill,
 .pill-primary {
   height: 40px;
-  /* 3 px a mais embaixo: com a Inter, o texto ficava 1,5 px abaixo do meio da pílula. */
-  padding: 0 16px 3px;
+  /* No iPhone a palavra já fica no meio pelas maiúsculas; 1,5 px embaixo sobe 0,75 px e acerta
+     o meio que o olho vê (a maior parte das letras é minúscula). */
+  padding: 0 16px 1.5px;
   border-radius: 20px;
 }
 
@@ -2819,49 +2927,80 @@ body:has(.session-strip) .rest-bar {
   }
 }
 
-/* ------------------------------------------------------------ Menu de opções (estilo iPhone) */
+/* ------------------------------------------------------------ Menu de opções (ícone em círculo leve) */
 
-.action-menu {
-  background: var(--raised);
-  border-radius: 16px;
+.menu-group {
+  background: var(--sheet-fill);
+  border-radius: 18px;
   overflow: hidden;
 }
 
-.action-menu + .action-menu {
-  margin-top: 10px;
-}
-
-.action-item {
+.menu-item {
   width: 100%;
   min-height: 58px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 18px;
+  gap: 14px;
+  padding: 0 14px;
   border: 0;
   background: none;
   color: var(--text);
-  font-size: 17px;
+  font: inherit;
+  font-size: 16px;
   font-weight: 500;
   text-align: left;
+  text-decoration: none;
   transition: background-color 0.15s ease;
 }
 
-.action-item + .action-item {
-  border-top: 0.5px solid var(--border-2);
-}
-
-.action-item:active {
-  background: rgba(255, 255, 255, 0.08);
+.menu-item:active,
+.menu-item.pressed {
+  background: rgba(255, 255, 255, 0.06);
   transition-duration: 0.05s;
 }
 
-.action-item.danger {
+.menu-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sheet-fill-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* O fio entre as opções começa no texto, não embaixo do ícone. */
+.menu-text {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 0;
+}
+
+.menu-item + .menu-item .menu-text {
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.menu-sub {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.menu-item.danger {
   color: var(--danger);
 }
 
-.action-item > svg {
-  flex: none;
+.menu-item.danger .menu-icon {
+  background: rgba(255, 69, 58, 0.14);
+  color: var(--danger);
 }
 
 /* ------------------------------------------------------------ Início: rotinas agrupadas na ficha */
@@ -3798,11 +3937,11 @@ body:has(.session-strip) .rest-bar {
 /* Reordenar dentro do treino: a lista no menu de baixo, sem o fundo do menu por trás. */
 .sheet .reorder-list,
 .sheet .reorder-row {
-  background: var(--raised);
+  background: var(--sheet-fill);
 }
 
 .sheet .reorder-row.moving {
-  background: var(--raised-2);
+  background: var(--sheet-fill-2);
 }
 
 .reorder-head {
@@ -4936,7 +5075,8 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 46px;
+  /* Linha baixa, como uma tabela leve. */
+  min-height: 40px;
   padding: 0;
   border: 0;
   border-bottom: 0.5px solid var(--border);
@@ -5540,6 +5680,15 @@ label.form-row:has(.form-overlay):active {
 
 .done-sets-input:focus {
   border-color: var(--accent);
+}
+
+/* Sem valor: mostra a sugestão em cinza, como o campo antigo. */
+.done-sets-input.blank {
+  color: var(--muted);
+}
+
+.done-sets-input:active {
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .done-sets-add {
@@ -7091,13 +7240,54 @@ html.vt-running .screen.session-live > .topbar {
   padding-top: 4px;
 }
 
+/* "Como medir" abre a janela com o corpo ampliado. */
 .mb-howto {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  min-height: 32px;
+  padding: 0 12px 0 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
+}
+
+.mb-howto:active,
+.mb-next:active {
+  opacity: 0.6;
+}
+
+/* Janela "Como medir": a parte medida ampliada, o texto e as dicas. */
+.mb-zoom {
+  border-radius: 18px;
+  background: #0e0e10;
+  overflow: hidden;
+}
+
+.mb-zoom svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+}
+
+.mb-zoom-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mb-tips {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .mb-next {
@@ -7111,10 +7301,6 @@ html.vt-running .screen.session-live > .topbar {
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
-}
-
-.mb-next:active {
-  opacity: 0.6;
 }
 
 .mb-howto-text {

@@ -1,6 +1,7 @@
 import { BODY } from '../data/bodyMap';
 import { useBodyGender, type BodyGender } from '../lib/body';
 import type { ReactNode } from 'react';
+import { Sheet } from './Sheet';
 
 /** Onde fica a fita de cada medida no desenho do corpo: centro (x, y) e raios da elipse. */
 const RINGS: Record<BodyGender, Record<string, [number, number, number, number]>> = {
@@ -158,24 +159,71 @@ export function MeasureBody({ tags, selected, onPick }: { tags: MeasureTag[]; se
     <div className="mb-area">
       <svg viewBox={`0 0 ${AW} ${AH}`} aria-hidden="true">
         <g transform={`translate(${bx - vx * s} ${by - vy * s}) scale(${s})`}>
-          <path d={body.outline} fill="#2a2a2d" stroke="#6b6b70" strokeWidth={3} strokeLinejoin="round" />
-          {Object.entries(body.parts).map(([part, p]) =>
-            [...p.l, ...p.r, ...p.c].map((d, i) => (
-              <path key={`${part}${i}`} d={d} fill={SHADE[part] ?? '#424247'} stroke="#1c1c1e" strokeWidth={2.5} strokeLinejoin="round" />
-            )),
-          )}
-          {/* Fita: a parte de trás mais apagada, a da frente forte, e o pino branco. */}
-          {ring && (
-            <g key={selected} className="mb-ring">
-              <path d={`M${ring[0] - ring[2]},${ring[1]} A${ring[2]},${ring[3]} 0 0 1 ${ring[0] + ring[2]},${ring[1]}`} className="back" />
-              <path d={`M${ring[0] - ring[2]},${ring[1]} A${ring[2]},${ring[3]} 0 0 0 ${ring[0] + ring[2]},${ring[1]}`} className="front" />
-              <circle cx={ring[0] + ring[2]} cy={ring[1]} r={3.6 / s} fill="#ffffff" />
-            </g>
-          )}
+          <BodyShapes gender={gender} />
+          {ring && <Tape key={selected} ring={ring} pin={3.6 / s} />}
         </g>
         <g className="mb-lines">{lines}</g>
       </svg>
       {labels}
     </div>
+  );
+}
+
+/** O corpo de frente com volume (contorno e músculos em tons de cinza), nas coordenadas do desenho. */
+function BodyShapes({ gender }: { gender: BodyGender }) {
+  const body = BODY[gender].front;
+  return (
+    <>
+      <path d={body.outline} fill="#2a2a2d" stroke="#6b6b70" strokeWidth={3} strokeLinejoin="round" />
+      {Object.entries(body.parts).map(([part, p]) =>
+        [...p.l, ...p.r, ...p.c].map((d, i) => (
+          <path key={`${part}${i}`} d={d} fill={SHADE[part] ?? '#424247'} stroke="#1c1c1e" strokeWidth={2.5} strokeLinejoin="round" />
+        )),
+      )}
+    </>
+  );
+}
+
+/** Fita em volta do corpo: a parte de trás mais apagada, a da frente forte, e o pino branco. */
+function Tape({ ring, pin }: { ring: [number, number, number, number]; pin: number }) {
+  const [cx, cy, rx, ry] = ring;
+  return (
+    <g className="mb-ring">
+      <path d={`M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}`} className="back" />
+      <path d={`M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}`} className="front" />
+      <circle cx={cx + rx} cy={cy} r={pin} fill="#ffffff" />
+    </g>
+  );
+}
+
+/** "Como medir": o corpo ampliado na parte da medida, com a fita, o passo a passo e as dicas gerais. */
+export function MeasureGuideSheet({ measure, name, onClose }: { measure: string | null; name: string; onClose: () => void }) {
+  const gender = useBodyGender();
+  const ring = measure ? RINGS[gender][measure] : undefined;
+  // Enquadra a parte medida com folga (as medidas pequenas, como braço, ganham mais zoom).
+  const size = ring ? Math.max(340, ring[2] * 2.8) : 0;
+  const box = ring ? `${ring[0] - size / 2} ${ring[1] - size * 0.4} ${size} ${size * 0.8}` : '';
+  return (
+    <Sheet open={!!measure} onClose={onClose} title={`Como medir: ${name}`}>
+      {measure && ring && (
+        <div className="stack-lg">
+          <div className="mb-zoom">
+            <svg viewBox={box} aria-hidden="true">
+              <BodyShapes gender={gender} />
+              <Tape ring={ring} pin={size / 60} />
+            </svg>
+          </div>
+          <p className="mb-zoom-text">{MEASURE_HOWTO[measure]}</p>
+          <ul className="mb-tips">
+            <li>Use uma fita métrica flexível, rente à pele, sem apertar.</li>
+            <li>Meça sempre no mesmo horário, de preferência de manhã, antes de treinar.</li>
+            <li>Nos dois lados do corpo, meça cada lado separado.</li>
+          </ul>
+          <button type="button" className="btn primary block" onClick={onClose}>
+            Entendi
+          </button>
+        </div>
+      )}
+    </Sheet>
   );
 }

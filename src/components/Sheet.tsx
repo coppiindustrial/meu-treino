@@ -19,6 +19,8 @@ interface Props {
   subtitle?: string;
   children: ReactNode;
   hideClose?: boolean;
+  /** Título no meio (janelas com campo e confirmações). */
+  center?: boolean;
 }
 
 // Trava a rolagem da página enquanto houver alguma janela aberta. Com janela em cima de
@@ -71,7 +73,7 @@ function contentCanPull(target: Element | null, sheet: HTMLElement): boolean {
   return true;
 }
 
-export function Sheet({ open, onClose, title, subtitle, children, hideClose }: Props) {
+export function Sheet({ open, onClose, title, subtitle, children, hideClose, center }: Props) {
   const { inset, viewportHeight } = useKeyboardInset(open);
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -87,8 +89,8 @@ export function Sheet({ open, onClose, title, subtitle, children, hideClose }: P
   const openRef = useRef(open);
   openRef.current = open;
   const shownRef = useRef(open);
-  const kept = useRef({ title, subtitle, children });
-  if (open) kept.current = { title, subtitle, children };
+  const kept = useRef({ title, subtitle, children, center });
+  if (open) kept.current = { title, subtitle, children, center };
 
   // Arrastar para baixo fecha, como no iPhone: o menu segue o dedo e, solto longe o bastante
   // (ou com um puxão rápido), desce e fecha; senão volta para o lugar.
@@ -272,7 +274,7 @@ export function Sheet({ open, onClose, title, subtitle, children, hideClose }: P
 
   if (!visible) return null;
   const leaving = closing || !open;
-  const content = open ? { title, subtitle, children } : kept.current;
+  const content = open ? { title, subtitle, children, center } : kept.current;
   const keyboardOpen = inset > 0;
   // O fundo clareia conforme o menu desce.
   const dim = leaving ? 0 : Math.max(0, 1 - Math.max(0, drag) / 400);
@@ -297,15 +299,18 @@ export function Sheet({ open, onClose, title, subtitle, children, hideClose }: P
         <div className="sheet-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabCancel}>
           <div className="sheet-handle" aria-hidden="true" />
           {(content.title || !hideClose) && (
-            <div className="row between">
+            <div className={`sheet-head${content.center ? ' center' : ''}`}>
+              {content.center && <span aria-hidden="true" />}
               <div className="col">
                 {content.title && <span className="sheet-title">{content.title}</span>}
                 {content.subtitle && <span className="small muted">{content.subtitle}</span>}
               </div>
-              {!hideClose && (
-                <button type="button" className="icon-btn ghost" aria-label="Fechar" onClick={dismiss}>
-                  <Icon name="x" />
+              {!hideClose ? (
+                <button type="button" className="sheet-close" aria-label="Fechar" onClick={dismiss}>
+                  <Icon name="x" size={16} stroke={2.6} />
                 </button>
+              ) : (
+                content.center && <span aria-hidden="true" />
               )}
             </div>
           )}

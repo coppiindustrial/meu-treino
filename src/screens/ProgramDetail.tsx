@@ -163,6 +163,7 @@ export function ProgramDetail() {
       <ActionMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        title={program.name}
         actions={[
           { icon: 'sort', label: 'Reordenar treinos', hidden: workouts.length < 2, onClick: () => go(`/ficha/${program.id}/reordenar`) },
           { icon: 'check', label: 'Ativar esta rotina', hidden: program.status === 'active', onClick: activate },

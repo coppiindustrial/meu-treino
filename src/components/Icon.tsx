@@ -95,7 +95,18 @@ const PATHS: Record<string, ReactNode> = {
   ),
   trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
-  pencil: <path d="M4 20h4L19 9l-4-4L4 16z" />,
+  pencil: (
+    <>
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4z" />
+      <path d="M14.5 5.5l3 3" />
+    </>
+  ),
+  paste: (
+    <>
+      <rect x="8.5" y="2.5" width="7" height="4" rx="1.2" />
+      <path d="M8.5 4.5H7a2.5 2.5 0 0 0-2.5 2.5v11.5A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V7A2.5 2.5 0 0 0 17 4.5h-1.5" />
+    </>
+  ),
   link: (
     <>
       <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />

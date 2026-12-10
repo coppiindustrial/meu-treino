@@ -82,12 +82,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ confirm, prompt, toast }}>
       {children}
-      <Sheet open={!!confirmState} onClose={() => closeConfirm(false)} title={confirmState?.title} hideClose>
-        {confirmState?.message && <p className="muted" style={{ lineHeight: 1.5, whiteSpace: 'pre-line' }}>{confirmState.message}</p>}
+      <Sheet open={!!confirmState} onClose={() => closeConfirm(false)} title={confirmState?.title} hideClose center>
+        {confirmState?.message && <p className="sheet-message">{confirmState.message}</p>}
         <div className="stack">
           <button
             type="button"
-            className={`btn big block ${confirmState?.danger ? 'danger' : 'primary'}`}
+            className={`btn big block ${confirmState?.danger ? 'danger-solid' : 'primary'}`}
             onClick={() => closeConfirm(true)}
           >
             {confirmState?.confirmLabel ?? 'Confirmar'}
@@ -97,7 +97,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           </button>
         </div>
       </Sheet>
-      <Sheet open={!!promptState} onClose={() => closePrompt(null)} title={promptState?.title}>
+      <Sheet open={!!promptState} onClose={() => closePrompt(null)} title={promptState?.title} center>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -106,12 +106,17 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           }}
         >
           <label className="field">
-            {promptState?.label && <span className="label">{promptState.label}</span>}
+            {/* O nome do campo vai dentro dele, junto do exemplo. */}
             <input
-              className="input"
+              className="input sheet-input"
               autoFocus
               value={promptValue}
-              placeholder={promptState?.placeholder}
+              aria-label={promptState?.label ?? promptState?.title}
+              placeholder={
+                promptState?.label && promptState.placeholder
+                  ? `${promptState.label}, ex.: ${promptState.placeholder}`
+                  : (promptState?.placeholder ?? promptState?.label)
+              }
               inputMode={promptState?.inputMode}
               autoComplete="off"
               autoCapitalize="sentences"

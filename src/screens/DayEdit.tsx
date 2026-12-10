@@ -6,6 +6,7 @@ import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, LoadingScreen, TopBar } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
+import { SetWheelSheet } from '../components/SetWheel';
 import { Sheet } from '../components/Sheet';
 import { isCardio } from '../lib/cardio';
 import { db } from '../lib/db';
@@ -105,6 +106,8 @@ export function DayEdit() {
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, SetDraft[]>>({});
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // Série aberta na roleta de carga e repetições (a mesma do treino normal).
+  const [wheel, setWheel] = useState<{ key: string; index: number } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openPrograms, setOpenPrograms] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
@@ -194,16 +197,16 @@ export function DayEdit() {
       };
     });
 
-  const editDraft = (r: Row, index: number, field: 'load' | 'reps', value: string) => {
-    const next = draftFor(r).map((d, i) => (i === index ? { ...d, [field]: value } : d));
-    setDrafts((all) => ({ ...all, [r.key]: next }));
-    // Anotar uma série marca o exercício como feito.
-    if (value.trim()) setDone((d) => ({ ...d, [r.key]: true }));
-  };
   const addSetRow = (r: Row) => {
     const cur = draftFor(r);
     const last = cur[cur.length - 1];
     setDrafts((all) => ({ ...all, [r.key]: [...cur, { load: '', reps: '', hintLoad: last?.load || last?.hintLoad || '', hintReps: last?.reps || last?.hintReps || '' }] }));
+  };
+  // A roleta guarda carga e repetições juntas; anotar uma série marca o exercício como feito.
+  const saveWheel = (r: Row, index: number, load: number | null, reps: number | null) => {
+    const next = draftFor(r).map((d, i) => (i === index ? { ...d, load: textOf(load), reps: textOf(reps) } : d));
+    setDrafts((all) => ({ ...all, [r.key]: next }));
+    if (load !== null || reps !== null) setDone((d) => ({ ...d, [r.key]: true }));
   };
   const typedOf = (r: Row): ManualSet[] => draftFor(r).map((d) => ({ load: parseNum(d.load), reps: parseNum(d.reps) }));
 
@@ -277,6 +280,9 @@ export function DayEdit() {
   };
 
   const unitHead = (u: LoadUnit) => (u === 'placa' ? 'Placa' : u);
+
+  const wheelRow = wheel ? rows.find((r) => r.key === wheel.key) : undefined;
+  const wheelSet = wheelRow && wheel ? draftFor(wheelRow)[wheel.index] : undefined;
 
   return (
     <main className="screen no-tabs day-edit">
@@ -404,22 +410,23 @@ export function DayEdit() {
                           {draftFor(r).map((d, i) => (
                             <div key={i} className="done-sets-line">
                               <span className="done-sets-num">{i + 1}</span>
-                              <input
-                                className="done-sets-input"
-                                inputMode="decimal"
-                                value={d.load}
-                                placeholder={d.hintLoad}
+                              {/* Carga e repetições abrem a roleta, como no treino normal. */}
+                              <button
+                                type="button"
+                                className={`done-sets-input${d.load ? '' : ' blank'}`}
                                 aria-label={`${unitHead(r.unit)} da série ${i + 1}`}
-                                onChange={(e) => editDraft(r, i, 'load', e.target.value)}
-                              />
-                              <input
-                                className="done-sets-input"
-                                inputMode="numeric"
-                                value={d.reps}
-                                placeholder={d.hintReps}
+                                onClick={() => setWheel({ key: r.key, index: i })}
+                              >
+                                {d.load || d.hintLoad}
+                              </button>
+                              <button
+                                type="button"
+                                className={`done-sets-input${d.reps ? '' : ' blank'}`}
                                 aria-label={`Repetições da série ${i + 1}`}
-                                onChange={(e) => editDraft(r, i, 'reps', e.target.value)}
-                              />
+                                onClick={() => setWheel({ key: r.key, index: i })}
+                              >
+                                {d.reps || d.hintReps}
+                              </button>
                             </div>
                           ))}
                           <button type="button" className="done-sets-add" onClick={() => addSetRow(r)}>
@@ -538,6 +545,21 @@ export function DayEdit() {
           </button>
         </div>
       </Sheet>
+      {wheelRow && wheelSet && wheel && (
+        <SetWheelSheet
+          onClose={() => setWheel(null)}
+          title={wheelRow.ex.name}
+          subtitle={`Série ${wheel.index + 1}`}
+          unit={wheelRow.unit}
+          load={parseNum(wheelSet.load)}
+          loadStart={parseNum(wheelSet.hintLoad)}
+          reps={[parseNum(wheelSet.reps) ?? (Number(/\d+/.exec(wheelSet.hintReps)?.[0]) || 10)]}
+          range={false}
+          canClear={!!(wheelSet.load || wheelSet.reps)}
+          onSave={(load, [reps]) => saveWheel(wheelRow, wheel.index, load, reps ?? null)}
+          onClear={() => saveWheel(wheelRow, wheel.index, null, null)}
+        />
+      )}
     </main>
   );
 }

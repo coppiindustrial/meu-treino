@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
+import { MenuGroup, MenuItem } from '../components/ActionMenu';
 import { Icon } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { LongPressSort } from '../components/LongPressSort';
@@ -216,34 +217,18 @@ export function Programs() {
       )}
 
       <Sheet open={newOpen} onClose={() => setNewOpen(false)} title="Nova rotina">
-        <div className="list-group">
-          <button type="button" className="list-item" style={{ minHeight: 64 }} onClick={newEmptyProgram}>
-            <span className="notice-icon">
-              <Icon name="plus" />
-            </span>
-            <span className="col grow">
-              <span style={{ fontSize: 16, fontWeight: 600 }}>Criar do zero</span>
-              <span className="tiny muted">Monte os treinos escolhendo os exercícios</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="list-item"
-            style={{ minHeight: 64 }}
+        <MenuGroup>
+          <MenuItem icon="plus" label="Criar do zero" sub="Monte os treinos escolhendo os exercícios" onClick={newEmptyProgram} />
+          <MenuItem
+            icon="paste"
+            label="Colar treino pronto"
+            sub="Cole o texto e o app monta a rotina sozinho"
             onClick={() => {
               setNewOpen(false);
               go('/treinos/colar');
             }}
-          >
-            <span className="notice-icon">
-              <Icon name="copy" />
-            </span>
-            <span className="col grow">
-              <span style={{ fontSize: 16, fontWeight: 600 }}>Colar treino pronto</span>
-              <span className="tiny muted">Cole o texto e o app monta a rotina sozinho</span>
-            </span>
-          </button>
-        </div>
+          />
+        </MenuGroup>
       </Sheet>
     </main>
   );

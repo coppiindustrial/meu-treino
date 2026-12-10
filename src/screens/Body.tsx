@@ -132,14 +132,16 @@ export function BodyPanel() {
             <h2 className="h2" style={{ marginBottom: 4 }}>
               Tudo que você mede
             </h2>
-            {available.map((m) => {
+            {available.map((m, _i, all) => {
+              // A coluna da diferença só aparece quando alguma medida já tem registro anterior.
+              const showDiff = all.some((x) => x.series.length > 1);
               const last = m.series[m.series.length - 1];
               const prev = m.series[m.series.length - 2];
               return (
                 <button key={m.key} type="button" className={`measure-row ${m.key === metric.key ? 'on' : ''}`} aria-pressed={m.key === metric.key} onClick={() => choose(m.key)}>
                   <span className="grow">{m.name}</span>
                   <span className="measure-value">{valueText(last.value, m.unit)}</span>
-                  <span className="measure-diff">{prev ? signed(last.value - prev.value) : ''}</span>
+                  {showDiff && <span className="measure-diff">{prev ? signed(last.value - prev.value) : ''}</span>}
                 </button>
               );
             })}

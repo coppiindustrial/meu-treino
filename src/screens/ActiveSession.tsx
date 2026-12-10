@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
+import { MenuGroup, MenuItem } from '../components/ActionMenu';
 import { Icon } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
@@ -397,40 +398,34 @@ export function ActiveSession() {
               </div>
             </div>
             )}
-            <div className="list-group">
-              <Link to={`/exercicio/${menuItem.exerciseId}`} className="list-item" onClick={() => setMenuFor(null)}>
-                <Icon name="chart" color="var(--text-2)" />
-                <span className="grow">Ver exercício e progresso</span>
-              </Link>
+            <MenuGroup>
+              <MenuItem icon="chart" label="Ver exercício e progresso" to={`/exercicio/${menuItem.exerciseId}`} onClick={() => setMenuFor(null)} />
               {items.length > 1 && (
-                <button
-                  type="button"
-                  className="list-item"
+                <MenuItem
+                  icon="sort"
+                  label="Reordenar exercícios"
                   onClick={() => {
                     setMenuFor(null);
                     setReorderOpen(true);
                   }}
-                >
-                  <Icon name="sort" color="var(--text-2)" />
-                  <span className="grow">Reordenar exercícios</span>
-                </button>
+                />
               )}
               {menuIndex < items.length - 1 && (
-                <button
-                  type="button"
-                  className="list-item"
+                <MenuItem
+                  icon="link"
+                  label={menuItem.supersetNext ? 'Separar do superset' : 'Fazer superset com o próximo'}
                   onClick={async () => {
                     await toggleSessionSuperset(menuItem.id);
                     setMenuFor(null);
                   }}
-                >
-                  <Icon name="link" color="var(--text-2)" />
-                  <span className="grow">{menuItem.supersetNext ? 'Separar do superset' : 'Fazer superset com o próximo'}</span>
-                </button>
+                />
               )}
-              <button
-                type="button"
-                className="list-item danger"
+            </MenuGroup>
+            <MenuGroup>
+              <MenuItem
+                icon="x"
+                label="Tirar do treino"
+                danger
                 onClick={async () => {
                   const ok = await confirm({ title: 'Tirar este exercício do treino?', confirmLabel: 'Tirar', danger: true });
                   if (!ok) return;
@@ -438,11 +433,8 @@ export function ActiveSession() {
                   await removeSessionItem(menuItem.id);
                   setMenuFor(null);
                 }}
-              >
-                <Icon name="trash" />
-                <span className="grow">Tirar do treino</span>
-              </button>
-            </div>
+              />
+            </MenuGroup>
           </>
         )}
       </Sheet>
