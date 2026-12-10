@@ -2731,7 +2731,8 @@ body:has(.session-strip) .rest-bar {
 .glass.pill,
 .pill-primary {
   height: 40px;
-  padding: 0 16px;
+  /* 3 px a mais embaixo: com a Inter, o texto ficava 1,5 px abaixo do meio da pílula. */
+  padding: 0 16px 3px;
   border-radius: 20px;
 }
 
@@ -3096,46 +3097,6 @@ body:has(.session-strip) .rest-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.measure-fig {
-  width: 46px;
-  height: 58px;
-  min-width: 46px;
-  border-radius: 10px;
-  border: 0;
-  padding: 0;
-  background: var(--raised);
-  display: grid;
-  place-items: center;
-}
-
-.measure-fig svg {
-  width: 40px;
-  height: 54px;
-}
-
-.measure-guide {
-  display: grid;
-  place-items: center;
-  background: var(--raised);
-  border-radius: 18px;
-  padding: 14px;
-}
-
-.measure-guide svg {
-  width: 150px;
-  height: 230px;
-}
-
-.howto {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
 }
 
 /* ------------------------------------------------------------ Miniatura 3D parada */
@@ -3600,13 +3561,6 @@ body:has(.session-strip) .rest-bar {
   width: 100%;
   opacity: 0;
   font-size: 16px;
-}
-
-.hist-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--text);
 }
 
 .hist-set {
@@ -5621,28 +5575,14 @@ label.form-row:has(.form-overlay):active {
   font-weight: 400;
 }
 
-/* Topo cinza liso, como o do treino (sem vidro nem desfoque), indo até a área do relógio. */
+/* Topo cinza liso, como o do treino (sem desfoque), indo até a área do relógio. O X é o mesmo botão
+   de vidro das outras telas, no mesmo lugar. */
 html .screen.day-edit > .topbar.day-top {
-  padding: calc(var(--safe-top) + 6px) 16px 10px 12px;
+  padding: calc(var(--safe-top) + 6px) 20px 10px;
   background: #1c1c1e;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
-}
-
-.day-top .glass.circle {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.day-top .glass.circle:active {
-  background: rgba(255, 255, 255, 0.18);
 }
 
 .day-top .pill-primary {
@@ -5851,7 +5791,7 @@ html .screen > .tab-head.cal-top {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  padding: calc(var(--safe-top) + 6px) 0 0;
+  padding: calc(var(--safe-top) + 8px) 0 0;
   background: #1c1c1e;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -5862,7 +5802,8 @@ html .screen > .tab-head.cal-top {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  padding: 0 16px 10px;
+  /* Mesma margem das outras telas: o + fica no mesmo lugar ao trocar de aba. */
+  padding: 0 20px 10px;
 }
 
 .cal-title {
@@ -5872,20 +5813,9 @@ html .screen > .tab-head.cal-top {
   font-weight: 600;
 }
 
+/* O + é o mesmo botão de vidro das outras telas (contorno claro e brilho em cima). */
 .cal-top .glass.circle {
   justify-self: end;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.cal-top .glass.circle:active {
-  background: rgba(255, 255, 255, 0.18);
 }
 
 /* Sequência de semanas na meta | dias de descanso, entre linhas finas, letra normal. */
@@ -6909,4 +6839,527 @@ html.vt-running .screen.session-live > .topbar {
 .pref-input::placeholder,
 .pref-textarea::placeholder {
   color: #5c5c62;
+}
+
+/* ------------------------------------------------------------ Registrar medidas */
+
+.list-item.m-row {
+  min-height: 50px;
+  padding: 6px 14px 6px 16px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Data como valor em cinza, sem caixa. */
+.date-pill.plain {
+  height: 36px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 36px;
+}
+
+.m-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+}
+
+.m-input {
+  width: 64px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.m-input::placeholder {
+  color: #48484a;
+  font-weight: 400;
+}
+
+.m-input:focus::placeholder {
+  color: #3a3a3c;
+}
+
+.m-unit {
+  width: 24px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.m-diff {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Corpo com as medidas em etiquetas dos dois lados (o desenho e as etiquetas crescem juntos com a tela). */
+.mb-area {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  aspect-ratio: 350 / 340;
+}
+
+.mb-area > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mb-lines path {
+  fill: none;
+  stroke: #3a3a3c;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.25s ease;
+}
+
+.mb-lines circle {
+  fill: #3a3a3c;
+  transition: fill 0.25s ease;
+}
+
+.mb-lines .on path {
+  stroke: var(--accent);
+}
+
+.mb-lines .on circle {
+  fill: var(--accent);
+}
+
+.mb-ring {
+  animation: mb-ring-in 0.3s ease;
+}
+
+.mb-ring path {
+  fill: none;
+  stroke: var(--accent);
+  vector-effect: non-scaling-stroke;
+}
+
+.mb-ring .back {
+  stroke-width: 1.8;
+  opacity: 0.45;
+}
+
+.mb-ring .front {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+@keyframes mb-ring-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Etiqueta: nome pequeno e o número (o digitado em branco; a última medida em cinza). */
+.mb-tag {
+  position: absolute;
+  width: 86px;
+  height: 42px;
+  margin-top: -21px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.18s var(--press);
+}
+
+.mb-tag.l {
+  left: 0;
+  align-items: flex-start;
+}
+
+.mb-tag.r {
+  right: 0;
+  align-items: flex-end;
+}
+
+.mb-tag:active {
+  transform: scale(0.94);
+}
+
+.mb-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+.mb-num {
+  font-size: 16px;
+  font-weight: 600;
+  color: #48484a;
+  transition: color 0.25s ease;
+}
+
+.mb-tag.typed .mb-num {
+  color: #c7c7cc;
+}
+
+.mb-tag.on .mb-name {
+  color: var(--accent);
+}
+
+.mb-tag.on .mb-num {
+  color: var(--text);
+}
+
+/* A medida escolhida: nome, número grande sublinhado em azul e o "Como medir". */
+.mb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.mb-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-panel-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.mb-last {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0 6px;
+  border-bottom: 1.5px solid var(--accent);
+}
+
+.mb-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-input::placeholder {
+  color: #48484a;
+}
+
+.mb-unit {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.mb-howto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+.mb-howto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.mb-next {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 0 0 12px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mb-next:active {
+  opacity: 0.6;
+}
+
+.mb-howto-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #aeaeb2;
+}
+
+
+/* ------------------------------------------------------------ Seletor com lente de vidro (Cargas | Corpo, Lista | Detalhado) */
+
+.seg.seg-glass {
+  padding: 5px;
+  border-radius: 27px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.seg.seg-glass > button {
+  min-height: 42px;
+  border-radius: 21px;
+  color: #aeaeb2;
+  font-size: 15px;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.seg.seg-glass > button.on {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* A bolha só anda; o vidro (desenhado por dentro) é que incha, sem brigar com o deslize. */
+.seg.seg-glass > .seg-bubble {
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 7px);
+  border-radius: 21px;
+  background: none !important;
+  box-shadow: none;
+}
+
+.seg.seg-glass > .seg-bubble::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+  border: 0.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 1.5px 0 0 rgba(255, 120, 120, 0.25),
+    inset -1.5px 0 0 rgba(90, 170, 255, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Dois nomes iguais: trocar de um para o outro faz a animação rodar de novo a cada toque. */
+.seg.seg-glass.swell-a > .seg-bubble::before {
+  animation: seg-swell-a 0.5s ease;
+}
+
+.seg.seg-glass.swell-b > .seg-bubble::before {
+  animation: seg-swell-b 0.5s ease;
+}
+
+@keyframes seg-swell-a {
+  40% {
+    transform: scale(1.1, 1.2);
+  }
+}
+
+@keyframes seg-swell-b {
+  40% {
+    transform: scale(1.1, 1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg.seg-glass > .seg-bubble::before {
+    animation: none !important;
+  }
+}
+
+
+/* ------------------------------------------------------------ Histórico do exercício em linha do tempo */
+
+.tl {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cada treino: o ponto na linha, a data e as séries em etiquetas. Afunda na hora do toque. */
+.tl-item {
+  display: flex;
+  gap: 14px;
+  margin: 0 -10px;
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  color: var(--text);
+  transition:
+    background-color 0.18s ease,
+    transform 0.18s var(--press);
+}
+
+.tl-item:active,
+.tl-item.pressed {
+  background: var(--raised);
+  transform: scale(0.98);
+  transition-duration: 0.06s;
+}
+
+.tl-rail {
+  position: relative;
+  flex: none;
+  width: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.tl-dot {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #48484a;
+}
+
+.tl-item.latest .tl-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(47, 140, 255, 0.18);
+}
+
+/* A linha desce do ponto até o ponto do treino de baixo; o último não tem. */
+.tl-rail::after {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: -20px;
+  left: 50%;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: #2c2c2e;
+}
+
+.tl-item:last-child .tl-rail::after {
+  display: none;
+}
+
+.tl-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tl-date {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tl-item.latest .tl-date {
+  font-weight: 700;
+}
+
+.tl-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tl-delta {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tl-delta.up {
+  color: var(--success);
+}
+
+.tl-sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #1c1c1e;
+  color: #e5e5ea;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tl-set.best {
+  background: rgba(47, 140, 255, 0.16);
+  color: var(--accent);
+}
+
+.tl-set.rec {
+  background: rgba(255, 161, 92, 0.16);
+  color: var(--record);
+}
+
+.tl-set.warm {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #2c2c2e;
+  color: var(--muted);
+}
+
+/* Tipo da série que não é a normal: A (aquecimento), F (falha), D (drop). */
+.tl-kind {
+  margin-right: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.tl-unit {
+  font-size: 12px;
+  color: var(--muted);
 }

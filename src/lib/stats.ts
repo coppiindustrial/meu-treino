@@ -210,12 +210,14 @@ export interface RecordHit {
 export async function sessionRecords(session: Session, items: SessionItem[]): Promise<RecordHit[]> {
   const hits: RecordHit[] = [];
   const key = sortKey(session);
-  for (const it of items) {
+  // Um histórico por exercício, todos ao mesmo tempo (antes eram dois por exercício, um depois do outro).
+  const histories = await Promise.all(items.map((it) => exerciseHistory(it.exerciseId)));
+  for (const [idx, it] of items.entries()) {
+    const history = histories[idx];
     // Unilateral e bilateral têm recordes separados.
     for (const uni of [false, true]) {
       const b = bestSet(it.sets, uni);
       if (b.load === null) continue;
-      const history = await exerciseHistory(it.exerciseId);
       let previous: number | null = null;
       for (const p of history) {
         if (p.sessionId === session.id) continue;

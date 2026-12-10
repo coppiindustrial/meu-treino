@@ -283,7 +283,7 @@ export function DayEdit() {
       {/* Topo cinza como o do treino: X para sair, título no meio e Salvar. */}
       <div className="topbar day-top">
         <button type="button" className="glass circle" aria-label="Cancelar" onClick={() => go(-1)}>
-          <Icon name="x" size={18} stroke={2.2} />
+          <Icon name="x" size={20} />
         </button>
         <div className="topbar-title">{isNew ? 'Adicionar treino' : 'Editar treino'}</div>
         <button type="button" className="pill-primary" onClick={save}>

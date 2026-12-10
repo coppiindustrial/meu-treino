@@ -1,6 +1,6 @@
 import { BODY } from '../data/bodyMap';
 import { useBodyGender, type BodyGender } from '../lib/body';
-import { Sheet } from './Sheet';
+import type { ReactNode } from 'react';
 
 /** Onde fica a fita de cada medida no desenho do corpo: centro (x, y) e raios da elipse. */
 const RINGS: Record<BodyGender, Record<string, [number, number, number, number]>> = {
@@ -59,53 +59,123 @@ export function hasMeasureFigure(key: string): boolean {
   return key in RINGS.male;
 }
 
-/** Contorno do corpo (só o traço) com a fita métrica azul no lugar da medida. */
-export function MeasureFigure({ measure }: { measure: string }) {
-  const gender = useBodyGender();
-  const ring = RINGS[gender][measure];
-  if (!ring) return null;
-  const [cx, cy, rx, ry] = ring;
-  const body = BODY[gender].front;
-  const head = [...(body.parts.head?.c ?? []), ...(body.parts.hair?.c ?? [])];
-  return (
-    <svg viewBox={body.vb} aria-hidden="true">
-      <path d={body.outline} fill="none" stroke="#a1a1a6" strokeWidth={1.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      {head.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#a1a1a6" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
-      ))}
-      {/* Parte de trás da fita (tracejada) e parte da frente (cheia). */}
-      <path
-        d={`M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}`}
-        fill="none"
-        stroke="#2f8cff"
-        strokeWidth={1.6}
-        strokeDasharray="3 2.5"
-        vectorEffect="non-scaling-stroke"
-        opacity={0.6}
-      />
-      <path d={`M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}`} fill="none" stroke="#2f8cff" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={cx + rx} cy={cy} r={14} fill="#ffffff" />
-    </svg>
-  );
+// Tons de cinza de cada músculo: o boneco fica com volume, sem chamar mais atenção que a fita.
+const SHADE: Record<string, string> = {
+  chest: '#4a4a4f',
+  abs: '#47474c',
+  obliques: '#3f3f44',
+  deltoids: '#4a4a4f',
+  biceps: '#47474c',
+  triceps: '#3f3f44',
+  forearm: '#424247',
+  quadriceps: '#47474c',
+  adductors: '#3f3f44',
+  knees: '#38383c',
+  tibialis: '#424247',
+  calves: '#3f3f44',
+  trapezius: '#424247',
+  neck: '#3f3f44',
+  hands: '#3a3a3e',
+  ankles: '#38383c',
+  feet: '#3a3a3e',
+  head: '#3f3f44',
+  hair: '#232325',
+};
+
+// Etiquetas em volta do corpo: o lado direito da pessoa fica à esquerda da tela (ela está de frente).
+const LEFT = ['pescoco', 'ombros', 'peito', 'bracoD', 'antebraco', 'coxaD', 'panturrilha'];
+const RIGHT = ['bracoE', 'cintura', 'antebracoE', 'abdomen', 'quadril', 'coxaE', 'panturrilhaE'];
+// Área do desenho (as etiquetas e as linhas usam as mesmas contas; o conjunto cresce com a tela).
+const AW = 350;
+const AH = 340;
+const FIG_W = 150;
+const LABEL_W = 86;
+
+export interface MeasureTag {
+  key: string;
+  /** Nome curto da etiqueta ("Braço D"). */
+  short: string;
+  /** Número mostrado: o digitado agora ou, em cinza, a última medida. */
+  value: string;
+  typed: boolean;
 }
 
-export function MeasureGuideSheet({ measure, name, onClose }: { measure: string | null; name: string; onClose: () => void }) {
+/**
+ * Corpo de frente, com volume, e as medidas em etiquetas dos dois lados ligadas ao lugar da fita.
+ * A medida escolhida fica azul e mostra a fita em volta do corpo.
+ */
+export function MeasureBody({ tags, selected, onPick }: { tags: MeasureTag[]; selected: string; onPick: (key: string) => void }) {
+  const gender = useBodyGender();
+  const body = BODY[gender].front;
+  const [vx, vy, vw, vh] = body.vb.split(' ').map(Number);
+  const s = FIG_W / vw;
+  const bx = (AW - FIG_W) / 2;
+  const by = (AH - vh * s) / 2;
+  const at = (x: number, y: number): [number, number] => [bx + (x - vx) * s, by + (y - vy) * s];
+  const byKey = new Map(tags.map((t) => [t.key, t]));
+  const step = (AH - 20) / LEFT.length;
+
+  const lines: ReactNode[] = [];
+  const labels: ReactNode[] = [];
+  for (const [side, list] of [
+    ['l', LEFT],
+    ['r', RIGHT],
+  ] as const) {
+    list.forEach((key, i) => {
+      const tag = byKey.get(key);
+      const ring = RINGS[gender][key];
+      if (!tag || !ring) return;
+      const on = key === selected;
+      const [px, py] = at(ring[0], ring[1] + ring[3]);
+      const ly = 10 + step * i + step / 2;
+      const lx = side === 'l' ? LABEL_W + 2 : AW - LABEL_W - 2;
+      const bend = side === 'l' ? Math.min(px - 10, bx + 6) : Math.max(px + 10, bx + FIG_W - 6);
+      lines.push(
+        <g key={key} className={on ? 'on' : ''}>
+          <path d={`M${lx},${ly} L${bend},${ly} L${px},${py}`} />
+          <circle cx={px} cy={py} r={3} />
+        </g>,
+      );
+      labels.push(
+        <button
+          key={key}
+          type="button"
+          className={`mb-tag ${side} ${on ? 'on' : ''} ${tag.typed ? 'typed' : ''}`}
+          style={{ top: `${(ly / AH) * 100}%` }}
+          aria-pressed={on}
+          aria-label={`${tag.short}${tag.value ? `, ${tag.value} cm` : ''}`}
+          onClick={() => onPick(key)}
+        >
+          <span className="mb-name">{tag.short}</span>
+          <span className="mb-num">{tag.value || '—'}</span>
+        </button>,
+      );
+    });
+  }
+
+  const ring = RINGS[gender][selected];
   return (
-    <Sheet open={!!measure} onClose={onClose} title={`Como medir: ${name}`}>
-      {measure && (
-        <div className="stack-lg">
-          <div className="measure-guide">
-            <MeasureFigure measure={measure} />
-          </div>
-          <p style={{ lineHeight: 1.5 }}>{MEASURE_HOWTO[measure]}</p>
-          <p className="small muted" style={{ lineHeight: 1.5 }}>
-            Use uma fita métrica flexível, sem apertar a pele, e meça sempre no mesmo horário.
-          </p>
-          <button type="button" className="btn primary block" onClick={onClose}>
-            Entendi
-          </button>
-        </div>
-      )}
-    </Sheet>
+    <div className="mb-area">
+      <svg viewBox={`0 0 ${AW} ${AH}`} aria-hidden="true">
+        <g transform={`translate(${bx - vx * s} ${by - vy * s}) scale(${s})`}>
+          <path d={body.outline} fill="#2a2a2d" stroke="#6b6b70" strokeWidth={3} strokeLinejoin="round" />
+          {Object.entries(body.parts).map(([part, p]) =>
+            [...p.l, ...p.r, ...p.c].map((d, i) => (
+              <path key={`${part}${i}`} d={d} fill={SHADE[part] ?? '#424247'} stroke="#1c1c1e" strokeWidth={2.5} strokeLinejoin="round" />
+            )),
+          )}
+          {/* Fita: a parte de trás mais apagada, a da frente forte, e o pino branco. */}
+          {ring && (
+            <g key={selected} className="mb-ring">
+              <path d={`M${ring[0] - ring[2]},${ring[1]} A${ring[2]},${ring[3]} 0 0 1 ${ring[0] + ring[2]},${ring[1]}`} className="back" />
+              <path d={`M${ring[0] - ring[2]},${ring[1]} A${ring[2]},${ring[3]} 0 0 0 ${ring[0] + ring[2]},${ring[1]}`} className="front" />
+              <circle cx={ring[0] + ring[2]} cy={ring[1]} r={3.6 / s} fill="#ffffff" />
+            </g>
+          )}
+        </g>
+        <g className="mb-lines">{lines}</g>
+      </svg>
+      {labels}
+    </div>
   );
 }

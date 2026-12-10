@@ -35,20 +35,27 @@ export function Summary() {
   const { sessionId = '' } = useParams();
   const go = useSlideNavigate();
   const { confirm, toast } = useDialogs();
-  const { map } = useExercises();
+  const { map, ready } = useExercises();
   const [view, setView] = useState<View>(readView);
+  // A lente só incha depois de um toque (ao abrir a tela fica parada).
+  const [swell, setSwell] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
 
+  // A troca de tela espera este conteúdo: só o treino, os exercícios e os recordes (que já vêm juntos,
+  // para os selos não aparecerem depois). Os treinos de todos os dias, que só o adesivo usa, vêm à parte.
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
     if (!session || session.deleted) return { session: undefined };
     const items = await sessionItemsOf(sessionId);
     const records = session.status === 'done' ? await sessionRecords(session, items) : [];
-    // Para o adesivo: os treinos de cada dia (semana, mês e sequência) e a meta.
+    return { session, items, records };
+  }, [sessionId]);
+  // Para o adesivo: os treinos de cada dia (semana, mês e sequência) e a meta.
+  const sticker = useLiveQuery(async () => {
     const dates = (await doneSessions()).map((s) => ({ date: s.date, title: s.title }));
     const goal = (await getProfile()).weeklyGoal;
-    return { session, items, records, dates, goal };
-  }, [sessionId]);
+    return { dates, goal };
+  }, []);
 
   const [note, setNote] = useState('');
   useEffect(() => {
@@ -59,7 +66,8 @@ export function Summary() {
   // "carregando", e a rolagem/foco que sobrava levava a tela até a anotação. Ao voltar para cá (POP),
   // fica onde estava (quem cuida disso é o Shell, em App.tsx).
   const navType = useNavigationType();
-  const loaded = !!data;
+  // Os nomes e fotos dos exercícios também: sem isso, os criados por você piscavam como "Exercício removido".
+  const loaded = !!data && ready;
   useLayoutEffect(() => {
     if (!loaded) return;
     const active = document.activeElement;
@@ -67,8 +75,10 @@ export function Summary() {
     if (navType !== 'POP') window.scrollTo(0, 0);
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!data) return <LoadingScreen back="/historico" />;
-  const { session, items = [], records = [], dates = [], goal = 4 } = data;
+  if (!data || !ready) return <LoadingScreen back="/historico" />;
+  const { session, items = [], records = [] } = data;
+  const dates = sticker?.dates ?? [];
+  const goal = sticker?.goal ?? 4;
   if (!session) {
     return (
       <main className="screen no-tabs">
@@ -87,6 +97,7 @@ export function Summary() {
   const recordsOf = (exerciseId: string) => records.filter((r) => r.exerciseId === exerciseId);
 
   const pickView = (v: View) => {
+    if (v !== view) setSwell(true);
     setView(v);
     try {
       localStorage.setItem(LS_VIEW, v);
@@ -190,7 +201,7 @@ export function Summary() {
 
       {items.length > 0 && (
         <>
-          <div className="seg sliding" role="tablist" aria-label="Como ver os exercícios">
+          <div className={`seg sliding seg-glass${swell ? (view === 'detalhado' ? ' swell-b' : ' swell-a') : ''}`} role="tablist" aria-label="Como ver os exercícios">
             <span className="seg-bubble" aria-hidden="true" style={{ transform: view === 'detalhado' ? 'translateX(calc(100% + 4px))' : 'none' }} />
             <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'on' : ''} onClick={() => pickView('lista')}>
               Lista

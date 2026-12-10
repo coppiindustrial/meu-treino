@@ -125,7 +125,7 @@ export function Calendar() {
           <span aria-hidden="true" />
           <h1 className="cal-title">Calendário</h1>
           <Link to={`/dia/novo?data=${today}`} className="glass circle" aria-label="Adicionar treino">
-            <Icon name="plus" size={20} stroke={2.4} />
+            <Icon name="plus" size={22} stroke={2.4} />
           </Link>
         </div>
 

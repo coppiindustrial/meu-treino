@@ -11,7 +11,7 @@ import { MuscleFigure } from '../components/MuscleFigure';
 import { cardioTotals, distText, formatDuration, isCardio, logTypeName } from '../lib/cardio';
 import { equipmentName, loadText, setLabels, UNITS } from '../lib/equipment';
 import { useExercises, type ExerciseView } from '../lib/exercises';
-import { addDays, dayMonth, longDate, num, shortDate, timeHM, todayISO } from '../lib/format';
+import { addDays, dayMonth, num, shortDate, timeHM, todayISO, weekdayShort } from '../lib/format';
 import { isGroup, muscleName } from '../lib/muscles';
 import { savePref } from '../lib/repo';
 import { bestLoadsText, exerciseHistory, historyModes, pointInMode, setVolume, type HistoryPoint } from '../lib/stats';
@@ -217,10 +217,10 @@ export function ExerciseDetail() {
       )}
 
       {tab === 1 && (
-        <div className="stack fade-in" key="hist">
+        <div className="tl fade-in" key="hist">
           {all.length === 0 && <EmptyState title="Nenhum treino ainda" text="Os treinos com este exercício aparecem aqui." />}
           {all
-            .map((p, i) => <HistoryCard key={p.itemId} p={p} earlier={all.slice(0, i)} />)
+            .map((p, i) => <HistoryEntry key={p.itemId} p={p} earlier={all.slice(0, i)} latest={i === all.length - 1} />)
             .reverse()}
         </div>
       )}
@@ -334,8 +334,18 @@ function loadDiffText(diff: number, unit: LoadUnit): string {
   return `${sign}${n} ${unit}`;
 }
 
-/** Um treino no histórico do exercício: tabela de séries, recorde e comparação com o treino anterior. */
-function HistoryCard({ p, earlier }: { p: HistoryPoint; earlier: HistoryPoint[] }) {
+/** "Qua, 9 dez" (com o ano quando não é o deste ano). */
+function entryDate(iso: string): string {
+  const wd = weekdayShort(iso);
+  const year = iso.slice(0, 4) === todayISO().slice(0, 4) ? '' : ` ${iso.slice(0, 4)}`;
+  return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${shortDate(iso)}${year}`;
+}
+
+/**
+ * Um treino no histórico do exercício, como um ponto na linha do tempo: data, o que mudou desde o
+ * treino anterior e as séries em etiquetas (carga × reps). Tocar abre o resumo do treino.
+ */
+function HistoryEntry({ p, earlier, latest }: { p: HistoryPoint; earlier: HistoryPoint[]; latest: boolean }) {
   const cardio = isCardio(p.logType);
   const labels = setLabels(p.sets.map((x) => x.type));
   // Compara só com os treinos feitos do mesmo jeito (unilateral com unilateral).
@@ -343,94 +353,65 @@ function HistoryCard({ p, earlier }: { p: HistoryPoint; earlier: HistoryPoint[] 
     .map((q) => (cardio ? q : pointInMode(q, p.uni)))
     .filter((q): q is HistoryPoint => q !== null && q.unit === p.unit && isCardio(q.logType) === cardio);
   const prev = comparable[comparable.length - 1];
-  const hasUni = p.sets.some((s) => s.uni);
 
   // Recorde: a melhor carga deste dia passou de todas as anteriores (na mesma unidade).
   const priorBests = comparable.map((q) => q.best).filter((v): v is number => v !== null);
   const record = !cardio && p.best !== null && priorBests.length > 0 && p.best > Math.max(...priorBests);
-  const recordIdx = record ? p.sets.findIndex((s) => s.type !== 'A' && !!s.uni === p.uni && s.load === p.best && s.reps === p.bestReps) : -1;
+  // A melhor série: dourada no recorde; no treino mais recente, em azul.
+  const bestIdx =
+    !cardio && p.best !== null && (record || latest)
+      ? p.sets.findIndex((s) => s.type !== 'A' && !!s.uni === p.uni && s.load === p.best && s.reps === p.bestReps)
+      : -1;
 
   let delta: { text: string; tone: 'up' | 'down' | 'same' } | null = null;
   if (!cardio && prev && p.best !== null && prev.best !== null) {
     const diff = Math.round((p.best - prev.best) * 100) / 100;
     if (diff !== 0) {
-      delta = { text: `${diff > 0 ? '↑' : '↓'} ${loadDiffText(diff, p.unit)} vs anterior`, tone: diff > 0 ? 'up' : 'down' };
+      delta = { text: `${diff > 0 ? '↑' : '↓'} ${loadDiffText(diff, p.unit)}`, tone: diff > 0 ? 'up' : 'down' };
     } else {
       const reps = (p.bestReps ?? 0) - (prev.bestReps ?? 0);
       delta =
         reps !== 0
-          ? { text: `${reps > 0 ? '↑' : '↓'} ${reps > 0 ? '+' : '−'}${Math.abs(reps)} reps na melhor série`, tone: reps > 0 ? 'up' : 'down' }
-          : { text: '= igual ao anterior', tone: 'same' };
+          ? { text: `${reps > 0 ? '↑ +' : '↓ −'}${Math.abs(reps)} ${Math.abs(reps) === 1 ? 'rep' : 'reps'}`, tone: reps > 0 ? 'up' : 'down' }
+          : { text: '= igual', tone: 'same' };
     }
   }
-  const work = p.sets.filter((s) => s.type !== 'A');
-  const totalReps = work.reduce((a, s) => a + (s.reps ?? 0), 0);
   const withDist = cardio && p.logType !== 'tempo';
+  const meta = [p.title, p.startedAt ? timeHM(p.startedAt) : '', p.sets.some((s) => s.uni) ? 'Unilateral' : '', p.extra ? 'Extra no treino' : '']
+    .filter(Boolean)
+    .join(' · ');
+  const hasLoad = !cardio && p.sets.some((s) => s.load !== null && s.load !== undefined);
 
   return (
-    <Link to={`/sessao/${p.sessionId}/resumo`} className="card hist-card">
-      <span className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
-        <span className="col" style={{ gap: 2, minWidth: 0 }}>
-          <span style={{ fontWeight: 700 }}>{longDate(p.date)}</span>
-          <span className="tiny muted ellipsis">
-            {p.title}
-            {p.startedAt ? ` · ${timeHM(p.startedAt)}` : ''}
-          </span>
-        </span>
-        <span className="row" style={{ gap: 6 }}>
-          {hasUni && <span className="chip uni">Unilateral</span>}
-          {p.extra && <span className="chip soft-accent">Extra no treino</span>}
-          <Icon name="next" size={18} color="var(--muted)" />
-        </span>
+    <Link to={`/sessao/${p.sessionId}/resumo`} className={`tl-item ${latest ? 'latest' : ''}`}>
+      <span className="tl-rail" aria-hidden="true">
+        <span className="tl-dot" />
       </span>
-      <div className={`hist-table ${cardio && !withDist ? 'c-t' : ''}`}>
-        <div className="hist-row head">
-          <span>Série</span>
-          {cardio ? (
-            <>
-              {withDist && <span>{p.distUnit}</span>}
-              <span>Tempo</span>
-            </>
-          ) : (
-            <>
-              <span>Carga</span>
-              <span>Reps</span>
-            </>
-          )}
-          <span />
-        </div>
-        {p.sets.map((s, i) => {
-          const warm = s.type === 'A';
-          return (
-            <div key={i} className={`hist-row ${warm ? 'warm' : ''} ${i === recordIdx ? 'rec' : ''}`}>
-              <span className={warm ? 'st-a' : 'muted'}>
-                {labels[i]}
+      <span className="tl-body">
+        <span className="tl-head">
+          <span className="tl-date">{entryDate(p.date)}</span>
+          <span className="tl-meta">{meta}</span>
+          {delta && <span className={`tl-delta ${delta.tone}`}>{delta.text}</span>}
+        </span>
+        <span className="tl-sets">
+          {p.sets.map((s, i) => {
+            const text = cardio
+              ? [withDist && s.dist !== null && s.dist !== undefined ? distText(s.dist, p.distUnit) : '', formatDuration(s.secs)].filter(Boolean).join(' · ') || '—'
+              : s.load !== null && s.load !== undefined
+                ? `${num(s.load, 2)} × ${s.reps ?? '—'}`
+                : `${s.reps ?? '—'} reps`;
+            const tone = i === bestIdx ? (record ? 'rec' : 'best') : s.type === 'A' ? 'warm' : '';
+            return (
+              <span key={i} className={`tl-set ${tone}`}>
+                {s.type !== 'N' && <span className="tl-kind">{labels[i]}</span>}
+                {text}
                 {s.uni && <UniMark />}
+                {i === bestIdx && record && <Icon name="trophy" size={12} />}
               </span>
-              {cardio ? (
-                <>
-                  {withDist && <span>{s.dist !== null && s.dist !== undefined ? distText(s.dist, p.distUnit).replace(/ (km|m)$/, '') : '—'}</span>}
-                  <span>{formatDuration(s.secs) || '—'}</span>
-                </>
-              ) : (
-                <>
-                  <span>{loadText(s.load, p.unit) || '—'}</span>
-                  <span>{s.reps ?? '—'}</span>
-                </>
-              )}
-              <span className="hist-icon">{i === recordIdx && <Icon name="trophy" size={16} color="var(--record)" />}</span>
-            </div>
-          );
-        })}
-      </div>
-      <span className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-        {delta && <span className={`chip ${delta.tone === 'up' ? 'up' : 'neutral'}`}>{delta.text}</span>}
-        {cardio ? (
-          <span className="chip neutral">{setsSummary(p)}</span>
-        ) : (
-          totalReps > 0 && <span className="chip neutral">{totalReps} reps</span>
-        )}
-        {record && <span className="chip record">Recorde</span>}
+            );
+          })}
+          {hasLoad && <span className="tl-unit">{p.unit}</span>}
+        </span>
       </span>
     </Link>
   );

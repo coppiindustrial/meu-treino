@@ -59,6 +59,14 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M18 3v6M15 6h6" />
     </>
   ),
+  // Fita métrica: o rolo e a ponta puxada.
+  tape: (
+    <>
+      <circle cx="9" cy="12" r="6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <path d="M15 12h6v4h-6" />
+    </>
+  ),
   pause: <path d="M8 5v14M16 5v14" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none" />,
   playCircle: (

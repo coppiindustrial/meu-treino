@@ -50,7 +50,8 @@ export function Progress() {
           </Link>
         )}
       </header>
-      <div className="seg sliding" role="tablist" aria-label="Progresso">
+      {/* Lente de vidro que desliza e incha de leve ao trocar (como a do menu de baixo). */}
+      <div className={`seg sliding seg-glass${enter ? (tab === 'corpo' ? ' swell-b' : ' swell-a') : ''}`} role="tablist" aria-label="Progresso">
         <span className="seg-bubble" aria-hidden="true" style={{ transform: tab === 'corpo' ? 'translateX(calc(100% + 4px))' : 'none' }} />
         <button type="button" role="tab" aria-selected={tab === 'cargas'} className={tab === 'cargas' ? 'on' : ''} onClick={() => pick('cargas')}>
           Cargas
