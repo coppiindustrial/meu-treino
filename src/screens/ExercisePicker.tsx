@@ -107,86 +107,74 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
     mode === 'workout' ? `/exercicios/novo?treino=${workoutId}` : mode === 'session' ? '/exercicios/novo?sessao=1' : '/exercicios/novo';
   const backTo = mode === 'workout' ? `/treino/${workoutId}` : mode === 'replace' ? `/treino/${workoutId}?editar=1` : mode === 'session' ? '/sessao' : '/treinos';
 
+  // Linhas no estilo de lista (sem cartões): foto redonda, nome e músculo; a ordem aparece ao escolher.
+  const rowBody = (e: (typeof list)[number]) => (
+    <>
+      <ExerciseThumb exercise={e} size="round" />
+      <span className="xp-text">
+        <span className="xp-name">
+          {e.name}
+          {e.custom && <span className="chip soft-accent">Seu</span>}
+        </span>
+        <span className="xp-sub">{muscleName(e.primary)}</span>
+      </span>
+    </>
+  );
+
   const row = (e: (typeof list)[number]) => {
-    const on = selected.includes(e.id);
-    const sub = `${muscleName(e.primary)} · ${equipmentName(e.equipment)}`;
     if (mode === 'replace') {
       return (
-        <button key={e.id} type="button" className="list-row" style={{ padding: 10, width: '100%', textAlign: 'left' }} onClick={() => replaceWith(e.id)}>
-          <ExerciseThumb exercise={e} size="lg" />
-          <div className="col grow">
-            <div className="row" style={{ gap: 6 }}>
-              <span style={{ fontWeight: 700 }}>{e.name}</span>
-              {e.custom && <span className="chip soft-accent">Seu</span>}
-            </div>
-            <span className="small muted">{sub}</span>
-          </div>
-          <Icon name="swap" size={20} color="var(--accent)" />
-        </button>
+        <div key={e.id} className="xp-row">
+          <button type="button" className="xp-main" onClick={() => replaceWith(e.id)}>
+            {rowBody(e)}
+            <Icon name="swap" size={20} color="var(--accent)" />
+          </button>
+        </div>
       );
     }
     if (!adding) {
       return (
-        <Link key={e.id} to={`/exercicio/${e.id}`} className="list-row" style={{ padding: 10 }}>
-          <ExerciseThumb exercise={e} size="lg" />
-          <div className="col grow">
-            <div className="row" style={{ gap: 6 }}>
-              <span style={{ fontWeight: 700 }}>{e.name}</span>
-              {e.custom && <span className="chip soft-accent">Seu</span>}
-            </div>
-            <span className="small muted">{sub}</span>
-          </div>
-          <Icon name="next" size={20} color="var(--muted)" />
-        </Link>
+        <div key={e.id} className="xp-row">
+          <Link to={`/exercicio/${e.id}`} className="xp-main">
+            {rowBody(e)}
+            <Icon name="next" size={18} color="var(--muted)" />
+          </Link>
+        </div>
       );
     }
+    const order = selected.indexOf(e.id) + 1;
+    const on = order > 0;
     return (
-      <div key={e.id} className="list-row" style={{ padding: 10, borderColor: on ? 'var(--accent)' : 'transparent' }}>
-        <Link to={`/exercicio/${e.id}`} aria-label={`Ver ${e.name}`}>
-          <ExerciseThumb exercise={e} size="lg" />
-        </Link>
-        <button
-          type="button"
-          className="col grow"
-          style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'var(--text)' }}
-          onClick={() => toggle(e.id)}
-        >
-          <div className="row" style={{ gap: 6 }}>
-            <span style={{ fontWeight: 700 }}>{e.name}</span>
-            {e.custom && <span className="chip soft-accent">Seu</span>}
-          </div>
-          <span className="small" style={{ color: on ? 'var(--accent)' : 'var(--text-2)', fontWeight: on ? 700 : 400 }}>
-            {on ? 'Selecionado' : sub}
-          </span>
+      <div key={e.id} className={`xp-row ${on ? 'on' : ''}`}>
+        <button type="button" className="xp-main" aria-pressed={on} onClick={() => toggle(e.id)}>
+          {rowBody(e)}
         </button>
-        <button
-          type="button"
-          className={`check-circle ${on ? 'on' : ''}`}
-          aria-pressed={on}
-          aria-label={on ? `Tirar ${e.name}` : `Selecionar ${e.name}`}
-          onClick={() => toggle(e.id)}
-        >
-          {on ? <Icon name="check" size={20} stroke={3} /> : <Icon name="plus" size={20} color="var(--text)" />}
-        </button>
+        {on ? (
+          <button type="button" className="xp-side xp-order" aria-label={`Tirar ${e.name}`} onClick={() => toggle(e.id)}>
+            <span>{order}</span>
+          </button>
+        ) : (
+          <Link to={`/exercicio/${e.id}`} className="xp-side xp-info" aria-label={`Ver ${e.name}`}>
+            <Icon name="info" size={22} stroke={1.8} />
+          </Link>
+        )}
       </div>
     );
   };
 
   return (
-    <main className="screen no-tabs tight">
+    <main className="screen no-tabs tight picker">
       <TopBar
-        left={
-          <BackButton to={backTo} />
-        }
+        left={<BackButton to={backTo} />}
+        title={mode === 'replace' ? 'Substituir exercício' : adding ? 'Adicionar exercício' : 'Exercícios'}
         right={
           <Link to={createLink} className="glass circle" aria-label="Criar exercício">
             <Icon name="plus" size={22} stroke={2.4} />
           </Link>
         }
       />
-      <h1 className="h1">{mode === 'replace' ? 'Substituir exercício' : adding ? 'Adicionar exercício' : 'Exercícios'}</h1>
       {current && (
-        <p className="small muted" style={{ margin: '-6px 0 0' }}>
+        <p className="small muted" style={{ margin: 0 }}>
           No lugar de <b style={{ color: 'var(--text)' }}>{current.name}</b>. As séries e a anotação continuam.
         </p>
       )}
@@ -210,37 +198,34 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
 
       <div className="grid-2" style={{ gap: 8 }}>
         <button type="button" className={`filter-btn ${equipment ? 'on' : ''}`} onClick={() => setEquipOpen(true)}>
-          <span className="ellipsis">{equipment ? equipmentName(equipment) : 'Equipamento'}</span>
-          <Icon name="down" size={18} />
+          <span className="ellipsis">{equipment ? equipmentName(equipment) : 'Equipamentos'}</span>
         </button>
         <button type="button" className={`filter-btn ${muscle ? 'on' : ''}`} onClick={() => setMuscleOpen(true)}>
-          <span className="ellipsis">{muscle ? muscleName(muscle) : 'Músculo'}</span>
-          <Icon name="down" size={18} />
+          <span className="ellipsis">{muscle ? muscleName(muscle) : 'Músculos'}</span>
         </button>
       </div>
 
       {recent.length > 0 && (
-        <section className="stack">
-          <span className="label">Mais usados</span>
+        <section className="xp-list">
+          <h2 className="xp-head">Mais usados</h2>
           {recent.map(row)}
-          <span className="label" style={{ marginTop: 6 }}>
-            Todos
-          </span>
         </section>
       )}
 
-      <section className="stack">
-        {filtered.length === 0 && (
-          <div className="empty">
-            <span className="title">Nada encontrado</span>
-            <span className="small">Não achou? Crie o seu com foto ou link do YouTube.</span>
-            <Link to={createLink} className="btn primary">
-              Criar exercício
-            </Link>
-          </div>
-        )}
-        {filtered.map(row)}
-      </section>
+      {filtered.length === 0 ? (
+        <div className="empty">
+          <span className="title">Nada encontrado</span>
+          <span className="small">Não achou? Crie o seu com foto ou link do YouTube.</span>
+          <Link to={createLink} className="btn primary">
+            Criar exercício
+          </Link>
+        </div>
+      ) : (
+        <section className="xp-list">
+          {recent.length > 0 && <h2 className="xp-head">Todos os exercícios</h2>}
+          {filtered.map(row)}
+        </section>
+      )}
 
       {filtered.length > 0 && (
         <div className="notice">

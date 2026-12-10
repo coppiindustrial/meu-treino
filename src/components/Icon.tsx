@@ -51,6 +51,14 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M21 16l-5-5-9 9" />
     </>
   ),
+  // Foto com um "+": adicionar foto (traço fino, mais leve que a câmera).
+  photoAdd: (
+    <>
+      <path d="M20 12.5V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h5.5" />
+      <path d="M4.5 16.5l4-4 3 3 2-2 5.5 5" />
+      <path d="M18 3v6M15 6h6" />
+    </>
+  ),
   pause: <path d="M8 5v14M16 5v14" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none" />,
   playCircle: (

@@ -179,8 +179,8 @@ export function MeasureForm() {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn big dashed block" onClick={() => fileRef.current?.click()}>
-            <Icon name="camera" /> Adicionar foto
+          <button type="button" className="btn big line block" onClick={() => fileRef.current?.click()}>
+            <Icon name="photoAdd" size={20} stroke={1.6} /> Adicionar foto
           </button>
         )}
         <input

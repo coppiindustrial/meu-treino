@@ -34,7 +34,7 @@ export function SessionRow({ s, showDate = true }: { s: Session; showDate?: bool
           {minutes !== null ? ` · ${duration(minutes)}` : ''}
         </span>
       </div>
-      {s.manual && <span className="chip dashed">À mão</span>}
+      {s.manual && <span className="chip line">À mão</span>}
       <Icon name="next" size={20} color="var(--muted)" />
     </Link>
   );

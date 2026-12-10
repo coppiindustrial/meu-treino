@@ -8,7 +8,7 @@ import { useCardio } from './CardioTimer';
 import { useRest } from './RestTimer';
 import { withTransition } from '../lib/nav';
 import { Icon, type IconName } from './Icon';
-import { LiquidTabs } from './liquidTabs';
+import { GlassTabs } from './glassTabs';
 import { tick } from '../lib/touch';
 import { AppLogo } from './AppLogo';
 
@@ -20,6 +20,18 @@ const TABS: { to: string; label: string; icon: IconName | 'logo' }[] = [
   { to: '/progresso', label: 'Progresso', icon: 'chart' },
   { to: '/perfil', label: 'Perfil', icon: 'user' },
 ];
+
+/** Ícone e nome de uma aba (o nome só abre na aba ativa). */
+function TabContent({ tab }: { tab: (typeof TABS)[number] }) {
+  return (
+    <>
+      {tab.icon === 'logo' ? <AppLogo /> : <Icon name={tab.icon} size={22} stroke={1.9} />}
+      <span className="tab-label">
+        <span>{tab.label}</span>
+      </span>
+    </>
+  );
+}
 
 function isTabActive(t: (typeof TABS)[number], pathname: string): boolean {
   if (t.to === '/') return pathname === '/';
@@ -35,23 +47,26 @@ export function TabBar({ pathname }: { pathname: string }) {
   const activeRef = useRef(activeIndex);
   activeRef.current = activeIndex;
   const rowRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  const lensRef = useRef<HTMLSpanElement>(null);
-  const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const engine = useRef<LiquidTabs | null>(null);
+  const engine = useRef<GlassTabs | null>(null);
   const drag = useRef<{ id: number; left: number; x0: number; x: number; moved: boolean; near: number } | null>(null);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
-    if (!row || !pillRef.current || !lensRef.current) return;
-    const eng = new LiquidTabs(row, pillRef.current, lensRef.current, () => tabRefs.current.filter((t): t is HTMLAnchorElement => !!t), TABS.length);
+    if (!row) return;
+    const eng = new GlassTabs(row, TABS.length);
     engine.current = eng;
     eng.snap(activeRef.current);
     const ro = new ResizeObserver(() => {
-      if (!drag.current) eng.snap(activeRef.current);
+      if (!drag.current) eng.resize();
     });
     ro.observe(row);
+    // Os nomes mudam de largura quando a fonte termina de carregar.
+    let alive = true;
+    document.fonts?.ready.then(() => {
+      if (alive && !drag.current) eng.resize();
+    });
     return () => {
+      alive = false;
       ro.disconnect();
       eng.destroy();
       engine.current = null;
@@ -115,23 +130,32 @@ export function TabBar({ pathname }: { pathname: string }) {
           onPointerUp={(e) => finish(e, true)}
           onPointerCancel={(e) => finish(e, false)}
         >
-          <span className="tab-pill" ref={pillRef} aria-hidden="true" />
-          {TABS.map((t, k) => (
+          {TABS.map((t) => (
             <NavLink
               key={t.to}
-              ref={(el) => {
-                tabRefs.current[k] = el;
-              }}
               to={t.to}
               className={() => 'tab'}
+              aria-label={t.label}
               aria-current={isTabActive(t, pathname) ? 'page' : undefined}
               draggable={false}
             >
-              {t.icon === 'logo' ? <AppLogo /> : <Icon name={t.icon} size={22} stroke={1.9} />}
-              <span>{t.label}</span>
+              <TabContent tab={t} />
             </NavLink>
           ))}
-          <span className="tab-lens" ref={lensRef} aria-hidden="true" />
+          {/* Bolha preta da aba ativa; ao trocar de aba ela vira lente de vidro (glassTabs.ts). */}
+          <span className="tab-bubble" aria-hidden="true" />
+          <span className="tab-glass" aria-hidden="true" />
+          {/* Cópia das abas em azul, recortada no formato da bolha: o que fica embaixo dela aparece azul. */}
+          <span className="tab-ghosts" aria-hidden="true">
+            <span className="tab-ghosts-in">
+              {TABS.map((t) => (
+                <span key={t.to} className="tab-ghost">
+                  <TabContent tab={t} />
+                </span>
+              ))}
+            </span>
+          </span>
+          <span className="tab-lens" aria-hidden="true" />
         </div>
       </div>
     </nav>

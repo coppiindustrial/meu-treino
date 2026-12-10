@@ -339,10 +339,12 @@ p {
   color: var(--accent);
 }
 
-.btn.dashed {
+/* Botão com contorno fino (antes tracejado): ex. "Adicionar foto". */
+.btn.line {
   background: transparent;
-  border: 1.5px dashed var(--border-3);
+  border: 1px solid var(--border-2);
   color: var(--accent);
+  font-weight: 500;
 }
 
 .btn.danger {
@@ -612,8 +614,8 @@ p {
   color: var(--uni);
 }
 
-.chip.dashed {
-  border: 1.5px dashed var(--accent);
+.chip.line {
+  border: 1px solid var(--accent);
   color: var(--accent);
 }
 
@@ -829,7 +831,9 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
 
 /* ------------------------------------------------------------ Barra de abas */
 
-/* Menu de vidro flutuante: a bolha translúcida desliza até a aba e estica no caminho. */
+/* Menu de vidro escuro (versão D2, inspirada no Hevy): vidro meio transparente com borda brilhante,
+   a aba ativa abre com o nome em azul dentro de uma bolha preta. Ao trocar de aba a bolha vira uma lente
+   de vidro e anda até a aba nova (posição, tamanho e opacidade vêm de glassTabs.ts a cada quadro). */
 .tabbar {
   position: fixed;
   left: 0;
@@ -847,18 +851,39 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  border-radius: 33px;
-  background: rgba(38, 38, 42, 0.5);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  backdrop-filter: blur(22px) saturate(190%);
-  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 29px;
+  background: linear-gradient(180deg, rgba(46, 46, 48, 0.78) 0%, rgba(22, 22, 24, 0.78) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 12px 32px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px rgba(0, 0, 0, 0.65);
 }
 
-/* Bolha do menu (posição, tamanho e opacidade vêm de liquidTabs.ts a cada quadro). */
-.tab-pill,
+/* Borda do vidro: mais clara em cima e embaixo, como no Hevy. */
+.tabbar-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  pointer-events: none;
+  background: linear-gradient(
+    170deg,
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.07) 32%,
+    rgba(255, 255, 255, 0.03) 62%,
+    rgba(255, 255, 255, 0.2)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.tab-bubble,
+.tab-glass,
 .tab-lens {
   position: absolute;
   left: 0;
@@ -868,52 +893,77 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   will-change: transform, width, height;
 }
 
-.tab-pill {
-  z-index: 0;
-  background: rgba(255, 255, 255, 0.14);
+/* Bolha da aba ativa: preta e "afundada" no vidro. */
+.tab-bubble {
+  background: #060607;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    inset 0 1px 3px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
 }
 
-/* Lente de vidro ao encostar ("Suave 2"): brilho leve, borda iluminada e franja vermelha/azul imitando a refração. */
-.tab-lens {
-  z-index: 2;
+/* Lente de vidro (só enquanto anda): corpo claro que desfoca o que está embaixo... */
+.tab-glass {
   opacity: 0;
-  background: rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: brightness(1.09) saturate(1.2);
-  backdrop-filter: brightness(1.09) saturate(1.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.14),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.32),
-    inset 3px 0 4px -2px rgba(255, 80, 100, 0.26),
-    inset -3px 0 4px -2px rgba(80, 160, 255, 0.32),
-    0 7px 18px rgba(0, 0, 0, 0.3);
+  background: rgba(30, 30, 32, 0.35);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6) brightness(1.25);
+  backdrop-filter: blur(8px) saturate(1.6) brightness(1.25);
 }
 
-.tab {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 0;
+/* ...e a borda iluminada com a franja vermelha/azul imitando a refração. */
+.tab-lens {
+  opacity: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.4),
+    inset 4px 0 6px -3px rgba(255, 90, 110, 0.45),
+    inset -4px 0 6px -3px rgba(90, 170, 255, 0.5),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+/* Cópia das abas em azul, recortada no formato da bolha (e aumentada quando ela vira lente). */
+.tab-ghosts,
+.tab-ghosts-in {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tab-ghosts {
+  color: var(--accent);
+}
+
+.tabs-row > .tab,
+.tab-ghost {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: calc(100% - 10px);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  border-radius: 28px;
-  font-size: 11px;
+  border-radius: 999px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--muted);
-  transform-origin: 50% 60%;
-  transition: color 0.18s ease;
+  white-space: nowrap;
+}
+
+.tabs-row > .tab {
+  color: #f2f2f7;
   -webkit-user-drag: none;
 }
 
-/* Aba "acesa": a que está embaixo da bolha (marcada por liquidTabs.ts). */
-.tab[data-on] {
-  color: var(--text);
+/* Nome da aba: fechado nas outras abas (a largura e a opacidade vêm de glassTabs.ts). */
+.tab-label {
+  display: block;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+}
+
+.tab-label > span {
+  display: inline-block;
 }
 
 .session-banner {
@@ -1584,7 +1634,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
 }
 
 .cal-day.manual span {
-  border: 2px dashed var(--accent);
+  border: 1.5px solid var(--accent);
   color: var(--accent);
   font-weight: 700;
 }
@@ -1670,7 +1720,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   gap: 10px;
   padding: 28px 16px;
   border-radius: 18px;
-  border: 1.5px dashed var(--border-3);
+  border: 1px solid #2c2c2e;
   color: var(--text-2);
 }
 
@@ -1767,16 +1817,16 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
 }
 
 .photo-add {
-  border: 1.5px dashed var(--border-3);
+  border: 1px solid var(--border-2);
   background: transparent;
   color: var(--accent);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .toast {
@@ -1818,7 +1868,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   min-height: 32px;
   padding: 0 12px;
   border-radius: 16px;
-  border: 1px dashed var(--border-2);
+  border: 1px solid var(--border-2);
   background: transparent;
   color: var(--muted);
   display: inline-flex;
@@ -2446,7 +2496,7 @@ html[data-nav='tab']::view-transition-new(root) {
 
 /* Com o aviso de treino em andamento na tela, o descanso fica logo acima dele. */
 body:has(.session-strip) .rest-bar {
-  bottom: calc(var(--safe-bottom) + 158px);
+  bottom: calc(var(--safe-bottom) + 142px);
 }
 
 /* ------------------------------------------------------------ Colar treino */
@@ -3229,9 +3279,7 @@ body:has(.session-strip) .rest-bar {
 /* Linha de abas dentro do vidro (a bolha anda aqui dentro). */
 .tabs-row {
   position: relative;
-  height: 66px;
-  padding: 5px;
-  display: flex;
+  height: 58px;
   /* O dedo pode arrastar pelo menu sem rolar a tela nem abrir o menu de link do iPhone. */
   touch-action: none;
   -webkit-user-select: none;
@@ -4022,12 +4070,12 @@ body:has(.session-strip) .rest-bar {
   background: var(--fill);
 }
 
-.screen .btn:not(.primary, .dashed, .light, .outline-accent) {
+.screen .btn:not(.primary, .line, .light, .outline-accent) {
   background: var(--fill);
 }
 
 /* Dentro de cartões e janelas (que já são desse cinza), o botão continua um tom acima. */
-.screen :is(.card, .notice, .list-row) .btn:not(.primary, .dashed, .light, .outline-accent) {
+.screen :is(.card, .notice, .list-row) .btn:not(.primary, .line, .light, .outline-accent) {
   background: var(--raised);
 }
 
@@ -4053,7 +4101,7 @@ body:has(.session-strip) .rest-bar {
 /* ------------------------------------------------------------ Barra do treino em andamento: mesma altura das abas */
 
 .session-strip {
-  height: 66px;
+  height: 58px;
   padding: 0 11px 0 6px;
 }
 
@@ -4091,6 +4139,21 @@ body:has(.session-strip) .rest-bar {
 
 .tap-head:active,
 .tap-head.pressed {
+  background: var(--raised);
+  transform: scale(0.98);
+  transition-duration: 0.06s;
+}
+
+/* Treinos das rotinas: ao tocar, a linha afunda de leve com um fundo (como o cabeçalho da rotina). */
+.tap-row {
+  transition:
+    background-color 0.18s ease,
+    transform 0.18s var(--press);
+}
+
+.tap-row:active,
+.tap-row.pressed {
+  border-radius: 12px;
   background: var(--raised);
   transform: scale(0.98);
   transition-duration: 0.06s;
@@ -4236,7 +4299,7 @@ body:has(.session-strip) .rest-bar {
 html.vt-running .tabbar-inner,
 html.vt-running .dock,
 html.vt-running .glass,
-html.vt-running .tab-lens {
+html.vt-running .tab-glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -4442,7 +4505,8 @@ html.vt-running .screen > .tab-head {
   bottom: 4px;
   width: 34px;
   transform: translateX(-50%);
-  border-bottom: 2px dashed rgba(255, 255, 255, 0.35);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 1px;
   pointer-events: none;
 }
 
@@ -4484,7 +4548,7 @@ html.vt-running .screen > .tab-head {
   height: 44px;
   padding: 0;
   border: 0;
-  border-bottom: 2px dashed #5c5c62;
+  border-bottom: 2px solid #3a3a3c;
   border-radius: 0;
   background: transparent;
   color: var(--text);
@@ -5667,10 +5731,38 @@ html .screen.day-edit > .topbar.day-top {
   transform: rotate(180deg);
 }
 
+/* Abrir/fechar a rotina deslizando: a altura vai de 0 ao tamanho do conteúdo (grid 0fr → 1fr),
+   e os treinos aparecem com um fade descendo de leve. */
+.other-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.other-prog.open > .other-collapse {
+  grid-template-rows: 1fr;
+}
+
+.other-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .other-body {
   display: flex;
   flex-direction: column;
   padding: 0 0 6px 10px;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.other-prog.open .other-body {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.06s, 0s;
 }
 
 .other-workout {
@@ -5683,9 +5775,6 @@ html .screen.day-edit > .topbar.day-top {
   color: var(--text);
 }
 
-.other-workout:active {
-  opacity: 0.6;
-}
 
 .other-foot {
   display: flex;
@@ -5926,8 +6015,9 @@ html .screen > .tab-head.cal-top {
   border: 2px solid var(--accent);
 }
 
+/* Dias que ainda vão chegar: contorno mais fino e mais apagado que o dos dias sem treino. */
 .goal-dot.future {
-  border: 2px dashed #3a3a3c;
+  border: 1.5px solid #2a2a2c;
 }
 
 .goal-stepper {
@@ -6547,4 +6637,276 @@ html.vt-running .screen.session-live > .topbar {
   font-size: 12px;
   line-height: 1.45;
   color: var(--muted);
+}
+
+/* ------------------------------------------------------------ Lista de exercícios (adicionar, trocar, biblioteca) */
+
+/* Busca e filtros mais baixos e sem contorno. */
+.picker .search {
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: #1c1c1e;
+}
+
+.picker .search input {
+  height: 40px;
+}
+
+.picker .filter-btn {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #1c1c1e;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.picker .filter-btn.on {
+  background: rgba(47, 140, 255, 0.16);
+  color: var(--accent);
+}
+
+/* Linhas de ponta a ponta, só com uma linha fina entre elas (sem cartões). */
+.xp-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -20px;
+}
+
+.xp-head {
+  margin: 0;
+  padding: 14px 20px 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.xp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+  transition: background-color 0.16s ease;
+}
+
+/* Escolhido: faixa azul à esquerda e fundo azul bem leve. */
+.xp-row.on {
+  background: rgba(47, 140, 255, 0.08);
+}
+
+.xp-row.on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+}
+
+.xp-row:has(> .xp-main:active),
+.xp-row:has(> .xp-main.pressed) {
+  background: var(--raised);
+  transition-duration: 0.06s;
+}
+
+.xp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 8px 10px 20px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+
+.xp-main:last-child {
+  padding-right: 20px;
+}
+
+.xp-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.xp-sub {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.thumb.round {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: #b8b8be;
+}
+
+.thumb.round img {
+  background: #fff;
+}
+
+.xp-side {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  margin-right: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #636366;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.16s ease, transform 0.16s var(--press);
+}
+
+.xp-side:active,
+.xp-side.pressed {
+  opacity: 0.6;
+  transform: scale(0.9);
+}
+
+/* Ordem em que o exercício vai entrar no treino. */
+.xp-order > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  animation: pop-in 0.22s var(--press);
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ Novo / editar exercício */
+
+/* Nome digitado direto, em letra grande, sem caixa. */
+.name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.name-input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.name-input::placeholder {
+  color: #5c5c62;
+}
+
+.form-error {
+  margin: -8px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Linhas no estilo dos Ajustes do iPhone: texto normal, valor em cinza e a seta. */
+.list-item.pref-row {
+  min-height: 50px;
+  padding: 8px 14px 8px 16px;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.pref-row .pref-value {
+  max-width: 55%;
+  color: var(--muted);
+}
+
+.pref-row .pref-value.todo {
+  color: var(--accent);
+}
+
+.pref-row.tall {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.pref-label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.pref-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--muted);
+  font-size: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.pref-input:focus {
+  color: var(--text);
+}
+
+.pref-textarea {
+  width: 100%;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.pref-input::placeholder,
+.pref-textarea::placeholder {
+  color: #5c5c62;
 }

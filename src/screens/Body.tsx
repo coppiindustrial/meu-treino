@@ -160,7 +160,7 @@ export function BodyPanel() {
             </button>
           ))}
           <Link to="/progresso/medidas/nova" className="photo-cell photo-add">
-            <Icon name="camera" size={22} />
+            <Icon name="photoAdd" size={22} stroke={1.6} />
             Adicionar
           </Link>
         </div>

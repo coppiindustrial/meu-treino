@@ -142,7 +142,7 @@ export function History() {
                       {count > 0 ? ` · ${count} ${count === 1 ? 'exercício' : 'exercícios'}` : ''}
                     </span>
                   </div>
-                  {s.manual && <span className="chip dashed">À mão</span>}
+                  {s.manual && <span className="chip line">À mão</span>}
                   <Icon name="next" size={18} color="var(--muted)" />
                 </Link>
               );

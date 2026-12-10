@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { historyDepth, markAdded, useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
-import { MuscleMultiPicker, MusclePicker } from '../components/Pickers';
+import { EquipmentPicker, MuscleMultiPicker, MusclePicker } from '../components/Pickers';
+import { Sheet } from '../components/Sheet';
 import { db } from '../lib/db';
-import { EQUIPMENT, UNITS } from '../lib/equipment';
+import { equipmentName, UNITS } from '../lib/equipment';
 import { compressImage } from '../lib/images';
 import { muscleName } from '../lib/muscles';
 import {
@@ -41,6 +42,9 @@ export function NewExercise() {
   const [addNow, setAddNow] = useState(true);
   const [primaryOpen, setPrimaryOpen] = useState(false);
   const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [equipOpen, setEquipOpen] = useState(false);
+  const [unitOpen, setUnitOpen] = useState(false);
+  const tipsRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
@@ -56,6 +60,14 @@ export function NewExercise() {
     setTips(existing.tips ?? '');
     setPhotos(existing.photos ?? []);
   }, [existing]);
+
+  // As dicas crescem conforme o texto (sem caixa nem barra de rolagem).
+  useLayoutEffect(() => {
+    const t = tipsRef.current;
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = `${t.scrollHeight}px`;
+  }, [tips]);
 
   const pickPhoto = async (slot: number, file: File | undefined) => {
     if (!file) return;
@@ -127,8 +139,19 @@ export function NewExercise() {
 
   const canAdd = !existing && (addToWorkout || addToSession);
 
+  const unitName = UNITS.find((u) => u.id === unit)?.name ?? 'kg';
+
+  // Linha no estilo dos Ajustes do iPhone: nome à esquerda, valor em cinza e a seta.
+  const setRow = (label: string, value: string, onClick: () => void, empty = false) => (
+    <button type="button" className="list-item pref-row" onClick={onClick}>
+      <span className="grow">{label}</span>
+      <span className={`pref-value ellipsis ${empty ? 'todo' : ''}`}>{value}</span>
+      <Icon name="next" size={16} stroke={2.4} color="var(--border-3)" />
+    </button>
+  );
+
   return (
-    <main className="screen no-tabs">
+    <main className="screen no-tabs ex-form">
       <TopBar
         left={
           <button type="button" className="glass pill accent-text" onClick={() => go(-1)}>
@@ -143,149 +166,153 @@ export function NewExercise() {
         }
       />
 
-      <div className="field">
-        <span className="label">Fotos da execução</span>
-        <div className="grid-2">
-          {['Início do movimento', 'Fim do movimento'].map((label, slot) => (
-            <div key={label} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className="photo-cell photo-add"
-                style={{ aspectRatio: 'auto', height: 110, width: '100%' }}
-                onClick={() => fileInputs[slot].current?.click()}
-              >
-                {photos[slot] ? (
-                  <img src={photos[slot]} alt={label} style={{ position: 'absolute', inset: 0 }} />
-                ) : (
-                  <>
-                    <Icon name="camera" size={24} />
-                    {label}
-                  </>
-                )}
-              </button>
-              {photos[slot] && (
-                <button
-                  type="button"
-                  className="icon-btn round"
-                  style={{ position: 'absolute', top: 6, right: 6, width: 32, height: 32, minWidth: 32 }}
-                  aria-label={`Remover foto: ${label}`}
-                  onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== slot))}
-                >
-                  <Icon name="x" size={16} />
-                </button>
-              )}
-              <input
-                ref={fileInputs[slot]}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  void pickPhoto(slot, e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <label className="field">
-        <span className="label">Nome</span>
+      <label className="name-field">
         <input
-          className="input"
+          className="name-input"
           value={name}
-          placeholder="Supino na máquina articulada"
+          placeholder="Nome do exercício"
+          aria-label="Nome do exercício"
+          enterKeyHint="done"
           onChange={(e) => {
             setName(e.target.value);
             setError(null);
           }}
         />
+        <span className="tiny muted">Ex.: Supino na máquina articulada</span>
       </label>
-
-      <div className="grid-2">
-        <div className="field">
-          <span className="label">Músculo principal</span>
-          <button type="button" className="filter-btn" style={{ minHeight: 48 }} onClick={() => setPrimaryOpen(true)}>
-            <span className="ellipsis" style={{ color: primary ? 'var(--text)' : 'var(--muted)' }}>
-              {primary ? muscleName(primary) : 'Escolher'}
-            </span>
-            <Icon name="next" size={18} color="var(--text-2)" />
-          </button>
-        </div>
-        <div className="field">
-          <span className="label">Outros músculos</span>
-          <button type="button" className="filter-btn" style={{ minHeight: 48 }} onClick={() => setSecondaryOpen(true)}>
-            <span className="ellipsis" style={{ color: secondary.length ? 'var(--text)' : 'var(--muted)' }}>
-              {secondary.length ? secondary.map((m) => muscleName(m).toLowerCase()).join(', ') : 'Opcional'}
-            </span>
-            <Icon name="next" size={18} color="var(--text-2)" />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid-2">
-        <label className="field">
-          <span className="label">Equipamento</span>
-          <select className="select" value={equipment} onChange={(e) => setEquipment(e.target.value as EquipmentId)}>
-            {EQUIPMENT.map((eq) => (
-              <option key={eq.id} value={eq.id}>
-                {eq.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="label">Vídeo (opcional)</span>
-          <input className="input" type="url" value={videoUrl} placeholder="Link do YouTube" onChange={(e) => setVideoUrl(e.target.value)} />
-        </label>
-      </div>
-
-      <div className="field">
-        <span className="label">Como anotar a carga</span>
-        <div className="seg">
-          {UNITS.map((u) => (
-            <button type="button" key={u.id} className={unit === u.id ? 'on' : ''} aria-pressed={unit === u.id} onClick={() => setUnit(u.id)}>
-              {u.name}
-            </button>
-          ))}
-        </div>
-        <span className="tiny muted">Use “Nº da placa” para polias e máquinas que só mostram o número.</span>
-      </div>
-
-      <label className="field">
-        <span className="label">Dicas de execução</span>
-        <textarea className="textarea" value={tips} placeholder="Banco na posição 4, cotovelos levemente dobrados" onChange={(e) => setTips(e.target.value)} />
-      </label>
-
-      {canAdd && (
-        <div className="notice" style={{ alignItems: 'center' }}>
-          <div className="col grow">
-            <span style={{ fontWeight: 700 }}>
-              {addToWorkout ? `Adicionar ao treino ${workout?.letter ?? ''} agora` : 'Adicionar ao treino de agora'}
-            </span>
-            <span className="tiny muted">Ele também fica na sua biblioteca, junto com os exercícios padrão</span>
-          </div>
-          <button type="button" role="switch" aria-checked={addNow} aria-label="Adicionar ao treino agora" className="switch" onClick={() => setAddNow((v) => !v)}>
-            <span />
-          </button>
-        </div>
-      )}
 
       {error && (
-        <p role="alert" style={{ color: 'var(--danger)', fontWeight: 700 }}>
+        <p role="alert" className="form-error">
           {error}
         </p>
       )}
 
-      <button type="button" className="btn big primary block" onClick={save} disabled={busy}>
-        {existing ? 'Salvar exercício' : 'Criar exercício'}
-      </button>
+      <div className="grid-2">
+        {['Início do movimento', 'Fim do movimento'].map((label, slot) => (
+          <div key={label} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="photo-cell photo-add"
+              style={{ aspectRatio: 'auto', height: 96, width: '100%' }}
+              onClick={() => fileInputs[slot].current?.click()}
+            >
+              {photos[slot] ? (
+                <img src={photos[slot]} alt={label} style={{ position: 'absolute', inset: 0 }} />
+              ) : (
+                <>
+                  <Icon name="photoAdd" size={24} stroke={1.6} />
+                  {label}
+                </>
+              )}
+            </button>
+            {photos[slot] && (
+              <button
+                type="button"
+                className="icon-btn round"
+                style={{ position: 'absolute', top: 6, right: 6, width: 32, height: 32, minWidth: 32 }}
+                aria-label={`Remover foto: ${label}`}
+                onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== slot))}
+              >
+                <Icon name="x" size={16} />
+              </button>
+            )}
+            <input
+              ref={fileInputs[slot]}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                void pickPhoto(slot, e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="list-group">
+        {setRow('Músculo principal', primary ? muscleName(primary) : 'Escolher', () => setPrimaryOpen(true), !primary)}
+        {setRow(
+          'Outros músculos',
+          secondary.length ? secondary.map((m) => muscleName(m).toLowerCase()).join(', ') : 'Opcional',
+          () => setSecondaryOpen(true),
+        )}
+        {setRow('Equipamento', equipmentName(equipment), () => setEquipOpen(true))}
+        {setRow('Anotar carga em', unitName, () => setUnitOpen(true))}
+      </div>
+
+      <div className="list-group">
+        <label className="list-item pref-row">
+          <span className="pref-label">Vídeo do YouTube</span>
+          <input
+            className="pref-input"
+            type="url"
+            inputMode="url"
+            value={videoUrl}
+            placeholder="Colar link"
+            aria-label="Link do vídeo do YouTube"
+            onChange={(e) => setVideoUrl(e.target.value)}
+          />
+        </label>
+        <label className="list-item pref-row tall">
+          <span>Dicas de execução</span>
+          <textarea
+            ref={tipsRef}
+            className="pref-textarea"
+            rows={1}
+            value={tips}
+            placeholder="Ex.: banco na posição 4, cotovelos levemente dobrados"
+            aria-label="Dicas de execução"
+            onChange={(e) => setTips(e.target.value)}
+          />
+        </label>
+      </div>
+
+      {canAdd && (
+        <div className="list-group">
+          <div className="list-item pref-row">
+            <div className="col grow" style={{ gap: 2 }}>
+              <span>{addToWorkout ? `Adicionar ao treino ${workout?.letter ?? ''} agora` : 'Adicionar ao treino de agora'}</span>
+              <span className="tiny muted">Também fica na sua biblioteca</span>
+            </div>
+            <button type="button" role="switch" aria-checked={addNow} aria-label="Adicionar ao treino agora" className="switch" onClick={() => setAddNow((v) => !v)}>
+              <span />
+            </button>
+          </div>
+        </div>
+      )}
+
       {existing && (
         <button type="button" className="btn block danger" onClick={remove}>
           <Icon name="trash" size={18} /> Excluir exercício
         </button>
       )}
 
+      <Sheet open={unitOpen} onClose={() => setUnitOpen(false)} title="Anotar carga em">
+        <div className="list-group">
+          {UNITS.map((u) => (
+            <button
+              type="button"
+              key={u.id}
+              className="list-item pref-row"
+              aria-pressed={unit === u.id}
+              onClick={() => {
+                setUnit(u.id);
+                setUnitOpen(false);
+              }}
+            >
+              <span className="grow">{u.name}</span>
+              {unit === u.id && <Icon name="check" size={20} stroke={2.6} color="var(--accent)" />}
+            </button>
+          ))}
+        </div>
+        <p className="tiny muted" style={{ margin: '10px 4px 0' }}>
+          Use “Nº da placa” para polias e máquinas que só mostram o número.
+        </p>
+      </Sheet>
+      <EquipmentPicker open={equipOpen} onClose={() => setEquipOpen(false)} value={equipment} onSelect={(id) => {
+          if (id) setEquipment(id);
+        }} />
       <MusclePicker open={primaryOpen} onClose={() => setPrimaryOpen(false)} value={primary} onSelect={(m) => setPrimary(m)} title="Músculo principal" />
       <MuscleMultiPicker open={secondaryOpen} onClose={() => setSecondaryOpen(false)} values={secondary} onChange={setSecondary} exclude={primary} />
     </main>

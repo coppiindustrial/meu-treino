@@ -63,12 +63,12 @@ function GifFrame({ src, onFail }: { src: string; onFail: () => void }) {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function ExerciseThumb({ exercise, size = 'md' }: { exercise: ExerciseView; size?: 'md' | 'lg' }) {
+export function ExerciseThumb({ exercise, size = 'md' }: { exercise: ExerciseView; size?: 'md' | 'lg' | 'round' }) {
   const [gifFailed, setGifFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const photo = thumbOf(exercise);
   return (
-    <div className={`thumb ${size === 'lg' ? 'lg' : ''}`}>
+    <div className={`thumb ${size === 'md' ? '' : size}`}>
       {exercise.gif && !gifFailed ? (
         <GifFrame src={exercise.gif} onFail={() => setGifFailed(true)} />
       ) : photo && !failed ? (

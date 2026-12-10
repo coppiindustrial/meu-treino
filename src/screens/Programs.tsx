@@ -81,7 +81,7 @@ export function Programs() {
     const last = lastDone(w.id);
     const count = itemCount(w.id);
     return (
-      <Link key={w.id} to={`/treino/${w.id}`} className="row" style={{ minHeight: 62, padding: '8px 4px', borderTop: '1px solid var(--border)', color: 'var(--text)' }}>
+      <Link key={w.id} to={`/treino/${w.id}`} className="row tap-row" style={{ minHeight: 62, padding: '8px 4px', borderTop: '1px solid var(--border)', color: 'var(--text)' }}>
         <div className="letter">{w.letter}</div>
         <div className="col grow">
           <div className="row" style={{ gap: 8 }}>
@@ -161,7 +161,7 @@ export function Programs() {
                   ? `Pronta para usar · ${ws.length} ${ws.length === 1 ? 'treino' : 'treinos'}`
                   : `Encerrada${p.endedAt ? ` em ${fullDate(toISODate(new Date(p.endedAt)))}` : ''} · ${sessionCount(p.id)} no histórico`;
               return (
-                <div className="other-prog">
+                <div className={`other-prog ${open ? 'open' : ''}`}>
                   <button type="button" className={`other-head ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => toggle(p.id)}>
                     <span className="col grow" style={{ minWidth: 0 }}>
                       <span className="ellipsis" style={{ fontWeight: 700 }}>
@@ -173,13 +173,15 @@ export function Programs() {
                       <Icon name="caret" size={13} stroke={2.5} color={open ? 'var(--accent)' : 'var(--muted)'} />
                     </span>
                   </button>
-                  {open && (
+                  {/* Sempre na tela, fechada com altura 0: abre e fecha deslizando (CSS). */}
+                  <div className="other-collapse" inert={!open}>
+                    <div className="other-clip">
                     <div className="other-body">
                       {ws.map((w) => {
                         const last = lastDone(w.id);
                         const count = itemCount(w.id);
                         return (
-                          <Link key={w.id} to={`/treino/${w.id}`} className="other-workout" draggable={false}>
+                          <Link key={w.id} to={`/treino/${w.id}`} className="other-workout tap-row" draggable={false}>
                             <span className="letter-tile sm">{w.letter}</span>
                             <span className="col grow" style={{ minWidth: 0 }}>
                               <span className="ellipsis" style={{ fontWeight: 600 }}>
@@ -204,7 +206,8 @@ export function Programs() {
                         </button>
                       </div>
                     </div>
-                  )}
+                    </div>
+                  </div>
                 </div>
               );
             }}
