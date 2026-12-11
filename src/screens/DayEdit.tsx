@@ -133,11 +133,8 @@ export function DayEdit() {
       setEnd(s.endedAt ? timeHM(s.endedAt) : '');
       setNote(s.note ?? '');
       setDone(Object.fromEntries(data.items.map((i) => [i.id, i.done || i.sets.some((x) => x.done)])));
-    } else if (isNew) {
-      const active = data.programs.find((p) => p.status === 'active');
-      const first = data.workouts.filter((w) => w.programId === active?.id).sort((a, b) => a.position - b.position)[0];
-      setWorkoutId(first?.id ?? OTHER);
     }
+    // Dia novo começa sem treino escolhido: você escolhe na linha "Treino".
     setLoaded(true);
   }, [data, loaded, isNew]);
 
@@ -218,6 +215,11 @@ export function DayEdit() {
   const typedOf = (r: Row): ManualSet[] => draftFor(r).map((d) => ({ load: parseNum(d.load), reps: parseNum(d.reps) }));
 
   const save = async () => {
+    if (isNew && !workoutId) {
+      toast('Escolha o treino');
+      openPicker();
+      return;
+    }
     if (isNew) {
       const doneIds = Object.entries(done)
         .filter(([, v]) => v)
@@ -323,7 +325,9 @@ export function DayEdit() {
               ) : (
                 selectedWorkout && <span className="form-tag">{selectedWorkout.letter}</span>
               )}
-              <span className="ellipsis">{workoutId === OTHER ? 'Outra atividade' : selectedWorkout?.name || derivedTitle || 'Escolher'}</span>
+              <span className="ellipsis" style={workoutId ? undefined : { color: 'var(--accent)' }}>
+                {workoutId === OTHER ? 'Outra atividade' : selectedWorkout?.name || derivedTitle || 'Escolher'}
+              </span>
             </span>
             <span className="caret">
               <Icon name="down" size={16} stroke={2.2} color="var(--muted)" />
