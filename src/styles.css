@@ -5281,9 +5281,9 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
   margin-right: -20px;
 }
 
-/* Os campos começam logo abaixo do topo cinza. */
+/* O horário começa logo abaixo da ilha do topo. */
 .day-fields {
-  margin-top: -16px;
+  margin-top: -6px;
 }
 
 .form-row {
@@ -5828,20 +5828,24 @@ label.form-row:has(.form-overlay):active {
   font-weight: 400;
 }
 
-/* Topo cinza liso, como o do treino (sem desfoque), indo até a área do relógio. O X é o mesmo botão
-   de vidro das outras telas, no mesmo lugar. */
-html .screen.day-edit > .topbar.day-top {
-  padding: calc(var(--safe-top) + 6px) 20px 10px;
-  background: #1c1c1e;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
+/* Topo do Adicionar treino: a mesma ilha de vidro do calendário, presa no topo; os campos e os
+   exercícios passam por trás, borrados. Só a faixa do relógio fica preta. */
+.screen.day-edit > .day-top {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin: calc(-1 * var(--safe-top) - 16px) -20px 0;
+  padding: calc(var(--safe-top) + 6px) 8px 0;
+  background: linear-gradient(180deg, #000 0, #000 var(--safe-top), rgba(0, 0, 0, 0) calc(var(--safe-top) + 6px));
 }
 
-.day-top .pill-primary {
-  height: 36px;
-  border-color: transparent;
-  box-shadow: none;
+.day-top .glass-island {
+  padding-bottom: 10px;
+}
+
+.day-top .island-title {
+  font-size: 20px;
+  margin-left: 2px;
 }
 
 /* Letra do treino no menu "Qual treino você fez?". */
@@ -6084,7 +6088,8 @@ html .screen > .tab-head.cal-top {
   box-shadow: none;
 }
 
-.cal-island {
+/* Ilha de vidro do topo (Calendário e Adicionar treino). */
+.glass-island {
   position: relative;
   padding: 14px 10px 0;
   border-radius: 30px;
@@ -6098,19 +6103,19 @@ html .screen > .tab-head.cal-top {
 }
 
 /* Na troca de tela, sem desfoque (o Safari deixava borrão nas "fotos" da troca). */
-html.vt-running .cal-island {
+html.vt-running .glass-island {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: rgba(22, 22, 24, 0.96);
 }
 
-.cal-head-row {
+.island-row {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.cal-title {
+.island-title {
   flex: 1;
   min-width: 0;
   margin: 0 0 0 8px;
@@ -6119,10 +6124,13 @@ html.vt-running .cal-island {
   letter-spacing: -0.01em;
 }
 
-/* "Hoje": pílula clara dentro do vidro, letra azul. */
+/* "Hoje": pílula clara dentro do vidro, letra azul. Texto centrado pelo flex, sem o 1,5 px a mais
+   embaixo das pílulas grandes (aqui ele subia o texto 1 a 1,5 px). */
 .cal-today {
+  display: inline-flex;
+  align-items: center;
   height: 36px;
-  padding: 0 14px 1.5px;
+  padding: 0 14px;
   border: 0;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.08);
@@ -6141,8 +6149,8 @@ html.vt-running .cal-island {
   transition-duration: 0.05s;
 }
 
-/* Meta | descanso: dois botões numa faixa clara, separados por uma linha curta no meio. */
-.cal-streak {
+/* Dois botões numa faixa clara, separados por uma linha curta no meio (meta | descanso, data | treino). */
+.island-seg {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   margin-top: 12px;
@@ -6154,7 +6162,7 @@ html.vt-running .cal-island {
   font-weight: 600;
 }
 
-.cal-streak-btn {
+.island-seg-btn {
   position: relative;
   display: flex;
   align-items: center;
@@ -6174,17 +6182,17 @@ html.vt-running .cal-island {
   transition: background-color 0.15s ease;
 }
 
-.cal-streak-btn > span {
+.island-seg-btn > span:not(.form-tag, .caret) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.cal-streak-btn:disabled {
+.island-seg-btn:disabled {
   cursor: default;
 }
 
-.cal-streak-btn + .cal-streak-btn::before {
+.island-seg-btn + .island-seg-btn::before {
   content: '';
   position: absolute;
   left: 0;
@@ -6194,8 +6202,25 @@ html.vt-running .cal-island {
   background: rgba(255, 255, 255, 0.2);
 }
 
-.cal-streak-btn:active:not(:disabled) {
+.island-seg-btn:active:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
+}
+
+.island-seg-btn .caret {
+  display: inline-flex;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-seg-btn.open .caret {
+  transform: rotate(180deg);
+}
+
+/* Letra do treino menor, para caber na faixa. */
+.island-seg-btn .form-tag {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
 }
 
 /* Janela "Meta semanal". */

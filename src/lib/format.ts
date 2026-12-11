@@ -65,6 +65,13 @@ export function shortDate(iso: string): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 }
 
+/** Sex, 11 de dez */
+export function weekDayMonth(iso: string): string {
+  const d = fromISODate(iso);
+  const wd = WEEKDAYS_SHORT[d.getDay()];
+  return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${d.getDate()} de ${MONTHS[d.getMonth()].slice(0, 3)}`;
+}
+
 /** 27/09 */
 export function dayMonth(iso: string): string {
   const d = fromISODate(iso);

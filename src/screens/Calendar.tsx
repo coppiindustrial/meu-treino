@@ -119,9 +119,9 @@ export function Calendar() {
     <main className="screen tight" data-loading={data ? undefined : ''}>
       {/* Ilha de vidro solta no topo (como o menu de baixo): os meses passam por trás, borrados. */}
       <header className="tab-head cal-top">
-        <div className="cal-island">
-          <div className="cal-head-row">
-            <h1 className="cal-title">Calendário</h1>
+        <div className="glass-island">
+          <div className="island-row">
+            <h1 className="island-title">Calendário</h1>
             <button type="button" className="cal-today" onClick={goToday}>
               Hoje
             </button>
@@ -131,8 +131,8 @@ export function Calendar() {
           </div>
 
           {/* Dois botões: semanas seguidas na meta (abre a meta) e dias desde o último treino (abre esse dia). */}
-          <div className="cal-streak">
-            <button type="button" className="cal-streak-btn" disabled={!data} aria-haspopup="dialog" onClick={() => setGoalOpen(true)}>
+          <div className="island-seg">
+            <button type="button" className="island-seg-btn" disabled={!data} aria-haspopup="dialog" onClick={() => setGoalOpen(true)}>
               {data && (
                 <>
                   <Icon name="flame" size={15} color="#ff8a3d" />
@@ -143,7 +143,7 @@ export function Calendar() {
                 </>
               )}
             </button>
-            <button type="button" className="cal-streak-btn" disabled={!lastDate} aria-haspopup="dialog" onClick={() => lastDate && pickDay(lastDate)}>
+            <button type="button" className="island-seg-btn" disabled={!lastDate} aria-haspopup="dialog" onClick={() => lastDate && pickDay(lastDate)}>
               {data && (
                 <>
                   <Icon name="moon" size={14} color="var(--accent)" />

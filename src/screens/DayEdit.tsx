@@ -12,8 +12,7 @@ import { Sheet } from '../components/Sheet';
 import { isCardio } from '../lib/cardio';
 import { db } from '../lib/db';
 import { exerciseOrMissing, useExercises, type ExerciseView } from '../lib/exercises';
-import { combineDateTime, dayMonth, duration, longDate, num, parseNum, timeHM, todayISO } from '../lib/format';
-import { useStatusBarColor } from '../lib/hooks';
+import { combineDateTime, dayMonth, duration, num, parseNum, timeHM, todayISO, weekDayMonth } from '../lib/format';
 import { ExercisePicker } from './ExercisePicker';
 import {
   createManualSession,
@@ -29,8 +28,6 @@ import type { DoneSet, LoadUnit, PlannedSet } from '../lib/types';
 import { repsText } from '../lib/workout';
 
 const OTHER = '__outro__';
-/** Cor do topo (a mesma do topo do treino e do calendário). */
-const HEAD_GRAY = '#1c1c1e';
 
 /** Uma série na tela: o que foi digitado (texto) e a sugestão em cinza. */
 interface SetDraft {
@@ -80,7 +77,7 @@ export function DayEdit() {
   const { sessionId } = useParams();
   const [params] = useSearchParams();
   const go = useSlideNavigate();
-  const { confirm, toast } = useDialogs();
+  const { confirm, prompt, toast } = useDialogs();
   const { map } = useExercises();
   const isNew = !sessionId;
 
@@ -128,8 +125,6 @@ export function DayEdit() {
   // Lista de exercícios por cima da tela (sem sair dela e perder o que já foi preenchido).
   const [swapFor, setSwapFor] = useState<string | null>(null);
   const [layerOut, setLayerOut] = useState(false);
-  // A barra do relógio fica cinza, emendada no topo.
-  useStatusBarColor(HEAD_GRAY, true);
 
   // Preenche o formulário ao editar um dia existente.
   useEffect(() => {
@@ -346,50 +341,63 @@ export function DayEdit() {
 
   return (
     <main className="screen no-tabs day-edit">
-      {/* Topo cinza como o do treino: X para sair, título no meio e Salvar. */}
-      <div className="topbar day-top">
-        <button type="button" className="glass circle" aria-label="Cancelar" onClick={() => go(-1)}>
-          <Icon name="x" size={20} />
-        </button>
-        <div className="topbar-title">{isNew ? 'Adicionar treino' : 'Editar treino'}</div>
-        <button type="button" className="pill-primary" onClick={save}>
-          Salvar
-        </button>
-      </div>
-
-      {/* Data, treino e horário em linhas soltas no preto (sem a roleta do sistema para o treino). */}
-      <div className="form-group day-fields">
-        <button type="button" className="form-row" aria-expanded={!!dateAnchor} onClick={(e) => setDateAnchor(e.currentTarget)}>
-          <span className="form-key">Data</span>
-          <span className="form-value">{longDate(date)}</span>
-          <Icon name="next" size={16} stroke={2.2} color="var(--muted)" />
-        </button>
-        <DatePopover open={!!dateAnchor} anchor={dateAnchor} onClose={() => setDateAnchor(null)} value={date} onChange={setDate} max={todayISO()} marked={data.doneDates} />
-        {isNew ? (
-          <button type="button" className={`form-row ${pickerOpen ? 'open' : ''}`} aria-expanded={pickerOpen} onClick={openPicker}>
-            <span className="form-key">Treino</span>
-            <span className="form-value form-pick">
-              {workoutId === OTHER ? (
-                <span className="form-tag other">
-                  <Icon name="heart" size={13} />
+      {/* Ilha de vidro solta no topo, como a do calendário: X, título e Salvar; data e treino viram os
+          dois botões (ao editar um dia, o segundo é o nome, que abre a janela para renomear). */}
+      <header className="day-top">
+        <div className="glass-island">
+          <div className="island-row">
+            <button type="button" className="glass circle" aria-label="Cancelar" onClick={() => go(-1)}>
+              <Icon name="x" size={20} />
+            </button>
+            <h1 className="island-title">{isNew ? 'Adicionar treino' : 'Editar treino'}</h1>
+            <button type="button" className="pill-primary" onClick={save}>
+              Salvar
+            </button>
+          </div>
+          {/* O calendário da data abre da largura da faixa toda (não só da metade tocada). */}
+          <div className="island-seg">
+            <button type="button" className="island-seg-btn" aria-label="Data" aria-expanded={!!dateAnchor} onClick={(e) => setDateAnchor(e.currentTarget.parentElement)}>
+              <Icon name="calendar" size={15} color="var(--muted)" />
+              <span>{weekDayMonth(date)}</span>
+              <Icon name="next" size={12} stroke={2.6} color="var(--muted)" />
+            </button>
+            {isNew ? (
+              <button type="button" className={`island-seg-btn ${pickerOpen ? 'open' : ''}`} aria-label="Treino" aria-expanded={pickerOpen} onClick={openPicker}>
+                {workoutId === OTHER ? (
+                  <span className="form-tag other">
+                    <Icon name="heart" size={12} />
+                  </span>
+                ) : (
+                  selectedWorkout && <span className="form-tag">{selectedWorkout.letter}</span>
+                )}
+                <span style={workoutId ? undefined : { color: 'var(--accent)' }}>
+                  {workoutId === OTHER ? 'Outra atividade' : selectedWorkout?.name || derivedTitle || 'Escolher treino'}
                 </span>
-              ) : (
-                selectedWorkout && <span className="form-tag">{selectedWorkout.letter}</span>
-              )}
-              <span className="ellipsis" style={workoutId ? undefined : { color: 'var(--accent)' }}>
-                {workoutId === OTHER ? 'Outra atividade' : selectedWorkout?.name || derivedTitle || 'Escolher'}
-              </span>
-            </span>
-            <span className="caret">
-              <Icon name="down" size={16} stroke={2.2} color="var(--muted)" />
-            </span>
-          </button>
-        ) : (
-          <label className="form-row">
-            <span className="form-key">Nome</span>
-            <input className="form-input" value={title} aria-label="Nome do treino" onChange={(e) => setTitle(e.target.value)} />
-          </label>
-        )}
+                <span className="caret">
+                  <Icon name="down" size={12} stroke={2.6} color="var(--muted)" />
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="island-seg-btn"
+                aria-label="Nome do treino"
+                onClick={async () => {
+                  const name = await prompt({ title: 'Nome do treino', initial: title, placeholder: 'Ex.: Peito e tríceps', confirmLabel: 'Salvar' });
+                  if (name !== null && name.trim()) setTitle(name.trim());
+                }}
+              >
+                <Icon name="pencil" size={14} color="var(--muted)" />
+                <span>{title || 'Sem nome'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+      <DatePopover open={!!dateAnchor} anchor={dateAnchor} onClose={() => setDateAnchor(null)} value={date} onChange={setDate} max={todayISO()} marked={data.doneDates} />
+
+      {/* Horário (e o nome da atividade, em "Outra atividade") em linhas soltas no preto, logo abaixo da ilha. */}
+      <div className="form-group day-fields">
         {isNew && workoutId === OTHER && (
           <label className="form-row">
             <span className="form-key">Qual atividade?</span>
