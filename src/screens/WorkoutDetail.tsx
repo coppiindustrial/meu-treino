@@ -7,12 +7,12 @@ import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
 import { MuscleBadge } from '../components/MuscleBadge';
-import { IntervalConfigButtons } from '../components/Intervals';
+import { IntervalConfigButtons, intervalTotal } from '../components/Intervals';
 import { LogPills } from '../components/LogPills';
 import { PlannedSetRow, RepModeSheet, RestSheet, SetTypeSheet, UniChip } from '../components/SetRow';
 import { SwipeRow } from '../components/SwipeRow';
 import { LongPressSort } from '../components/LongPressSort';
-import { isCardio, logTypeName } from '../lib/cardio';
+import { formatDuration, isCardio, logTypeName } from '../lib/cardio';
 import { Sheet } from '../components/Sheet';
 import { db } from '../lib/db';
 import { setLabels } from '../lib/equipment';
@@ -485,7 +485,17 @@ function EditorCard({ item, index, total, workout, ex }: { item: WorkoutItem; in
         </button>
       </div>
       <div className="chip-row">
-        {cardio && <span className="log-tag">{logTypeName(logType)}</span>}
+        {cardio && (
+            <span className="log-tag">
+              {logType === 'tiros' && <Icon name="bolt" size={15} />}
+              {logTypeName(logType)}
+            </span>
+          )}
+          {logType === 'tiros' && (
+            <span className="log-tag">
+              <Icon name="timer" size={15} /> Total: {formatDuration(intervalTotal(item.interval))}
+            </span>
+          )}
         {logType !== 'tiros' && (
           <button type="button" className="rest-link" onClick={() => setRestOpen(true)}>
             <Icon name="timer" size={16} /> Descanso: {restText(item.restSeconds ?? workout.restSeconds)}

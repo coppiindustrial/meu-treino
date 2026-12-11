@@ -8,9 +8,15 @@ import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 type Field = keyof IntervalConfig;
+
+/** Duração total dos tiros, com os descansos entre eles (o último tiro não tem descanso depois). */
+export function intervalTotal(value: IntervalConfig | undefined): number {
+  const cfg = value ?? DEFAULT_INTERVAL;
+  return cfg.rounds * cfg.work + Math.max(0, cfg.rounds - 1) * cfg.rest;
+}
 const FIELD_NAME: Record<Field, string> = { work: 'Tiro', rest: 'Descanso', rounds: 'Rodadas' };
 
-/** Três botões (Tiro, Descanso, Rodadas) que abrem um ajuste com − e +. */
+/** Três caixas com borda (Tiro, Descanso, Rodadas) que abrem um ajuste com − e +. O total fica na etiqueta de cima. */
 export function IntervalConfigButtons({
   value,
   onChange,
@@ -26,8 +32,6 @@ export function IntervalConfigButtons({
   const show = (f: Field, c: IntervalConfig) => (f === 'rounds' ? String(c.rounds) : formatDuration(c[f]));
   const step = (f: Field, dir: 1 | -1) =>
     setDraft((d) => ({ ...d, [f]: Math.max(f === 'rounds' ? 1 : f === 'rest' ? 0 : 15, d[f] + dir * (f === 'rounds' ? 1 : 15)) }));
-  const total = cfg.rounds * cfg.work + Math.max(0, cfg.rounds - 1) * cfg.rest;
-
   return (
     <>
       <div className="interval-cfg">
@@ -35,22 +39,18 @@ export function IntervalConfigButtons({
           <button
             key={f}
             type="button"
-            className="btn soft"
+            className="interval-box"
             disabled={disabled}
             onClick={() => {
               setDraft(cfg);
               setEditing(f);
             }}
           >
-            <span className="tiny muted">{FIELD_NAME[f]}</span>
+            <span>{FIELD_NAME[f]}</span>
             <b>{show(f, cfg)}</b>
           </button>
         ))}
       </div>
-      <p className="tiny muted" style={{ margin: '2px 2px 0' }}>
-        Total: {formatDuration(total)} ({cfg.rounds} tiros de {formatDuration(cfg.work)}
-        {cfg.rest ? ` com ${formatDuration(cfg.rest)} de descanso` : ' sem descanso'})
-      </p>
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? FIELD_NAME[editing] : undefined}>
         {editing && (
           <div className="stack-lg">
@@ -207,7 +207,10 @@ export function TirosRunner({ itemId, config, onFinished }: { itemId: string; co
 
   return (
     <div className={`tiros-panel ${working ? '' : 'rest'}`} role="timer" aria-live="off">
-      <div className="tiros-phase">{working ? 'TIRO' : 'DESCANSO'}</div>
+      <div className="tiros-phase">
+        <span className="dot" aria-hidden="true" />
+        {working ? 'Tiro' : 'Descanso'} · Rodada {run.round} de {run.cfg.rounds}
+      </div>
       <div className="tiros-ring">
         <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
           <circle cx="75" cy="75" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="10" />
@@ -215,8 +218,13 @@ export function TirosRunner({ itemId, config, onFinished }: { itemId: string; co
         </svg>
         <b className="tnum">{formatDuration(Math.ceil(left))}</b>
       </div>
-      <div className="small muted">
-        Rodada {run.round} de {run.cfg.rounds}
+      {/* Feitos em verde apagado; o da vez maior, na cor da fase (no descanso, o próximo tiro). */}
+      <div className="tiros-dots" aria-hidden="true">
+        {Array.from({ length: run.cfg.rounds }, (_, i) => {
+          const done = working ? i < run.round - 1 : i < run.round;
+          const current = working ? i === run.round - 1 : i === run.round;
+          return <span key={i} className={done ? 'done' : current ? 'now' : ''} />;
+        })}
       </div>
       <div className="tiros-ctl">
         <button

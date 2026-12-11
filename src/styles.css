@@ -3565,15 +3565,41 @@ body:has(.session-strip) .rest-bar {
   gap: 8px;
 }
 
-.interval-cfg .btn {
+/* Caixas sem fundo, só com a borda fina dos campos das séries. */
+.interval-box {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
   padding: 6px;
+  border: 1px solid #3a3a3c;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  transition: opacity 0.15s ease;
 }
 
-.interval-cfg .btn b {
-  font-size: 18px;
+.interval-box:active {
+  opacity: 0.55;
+  transition-duration: 0.05s;
+}
+
+.interval-box:disabled {
+  opacity: 0.45;
+}
+
+.interval-box span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.interval-box b {
+  font-size: 20px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3581,7 +3607,7 @@ body:has(.session-strip) .rest-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--raised);
+  background: var(--sheet-fill);
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -3590,27 +3616,68 @@ body:has(.session-strip) .rest-bar {
   font-size: 30px;
 }
 
+/* Cronômetro dos tiros: sem fundo, só a borda na cor da fase (verde no tiro, azul no descanso). */
 .tiros-panel {
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
   text-align: center;
-  background: #0f1a12;
-  border: 0.5px solid #1f3a28;
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease;
+  background: none;
+  border: 1px solid rgba(48, 199, 90, 0.45);
+  transition: border-color 0.4s ease;
 }
 
 .tiros-panel.rest {
-  background: #0e1826;
-  border-color: #1c3350;
+  border-color: rgba(47, 140, 255, 0.45);
 }
 
 .tiros-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--success);
+}
+
+.tiros-phase .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.tiros-dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tiros-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #2c2c2e;
+  transition:
+    width 0.3s var(--press),
+    background-color 0.3s ease;
+}
+
+.tiros-dots .done {
+  background: var(--success);
+  opacity: 0.45;
+}
+
+.tiros-dots .now {
+  width: 18px;
+  background: var(--success);
+}
+
+.tiros-panel.rest .tiros-dots .now {
+  background: var(--accent);
 }
 
 .tiros-panel.rest .tiros-phase {
@@ -6003,76 +6070,128 @@ html .screen.day-edit > .topbar.day-top {
 
 /* ------------------------------------------------------------ Calendário estilo Hevy: meses seguidos */
 
-/* Topo cinza liso (como o do treino), sem vidro: título no meio, + à direita, a sequência e os dias
-   da semana embaixo. Fica todo preso no topo enquanto os meses rolam. "html" na frente para valer
+/* Topo em ilha de vidro solta (como o menu de baixo): título, Hoje e +, os dois botões (meta e
+   descanso) e os dias da semana. Os meses passam por trás, borrados. "html" na frente para valer
    também durante a troca de tela e depois de rolar (regras gerais do .tab-head). */
 html .screen > .tab-head.cal-top {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: calc(var(--safe-top) + 8px) 0 0;
-  background: #1c1c1e;
+  --cal-inset: 8px;
+  display: block;
+  padding: calc(var(--safe-top) + 6px) var(--cal-inset) 0;
+  /* Só a faixa do relógio fica preta (a hora continua legível); em volta da ilha, transparente. */
+  background: linear-gradient(180deg, #000 0, #000 var(--safe-top), rgba(0, 0, 0, 0) calc(var(--safe-top) + 6px));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
 }
 
+.cal-island {
+  position: relative;
+  padding: 14px 10px 0;
+  border-radius: 30px;
+  background: rgba(22, 22, 24, 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Na troca de tela, sem desfoque (o Safari deixava borrão nas "fotos" da troca). */
+html.vt-running .cal-island {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(22, 22, 24, 0.96);
+}
+
 .cal-head-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  display: flex;
   align-items: center;
-  /* Mesma margem das outras telas: o + fica no mesmo lugar ao trocar de aba. */
-  padding: 0 20px 10px;
+  gap: 10px;
 }
 
 .cal-title {
-  margin: 0;
-  text-align: center;
-  font-size: 17px;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* "Hoje": pílula clara dentro do vidro, letra azul. */
+.cal-today {
+  height: 36px;
+  padding: 0 14px 1.5px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.cal-today:active {
+  opacity: 0.55;
+  transition-duration: 0.05s;
+}
+
+/* Meta | descanso: dois botões numa faixa clara, separados por uma linha curta no meio. */
+.cal-streak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  font-size: 13px;
   font-weight: 600;
 }
 
-/* O + é o mesmo botão de vidro das outras telas (contorno claro e brilho em cima). */
-.cal-top .glass.circle {
-  justify-self: end;
-}
-
-/* Sequência de semanas na meta | dias de descanso, entre linhas finas, letra normal. */
-.cal-streak {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.cal-streak > span,
 .cal-streak-btn {
-  white-space: nowrap;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 0 8px;
-  text-align: center;
-}
-
-.cal-streak > * + * {
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* "x semanas na meta": toca e abre a janela da meta. */
-.cal-streak-btn {
-  border: 0;
+  gap: 5px;
+  min-width: 0;
+  height: 44px;
   margin: 0;
+  padding: 0 6px;
+  border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
+}
+
+.cal-streak-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-streak-btn:disabled {
+  cursor: default;
+}
+
+.cal-streak-btn + .cal-streak-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 0.5px;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .cal-streak-btn:active:not(:disabled) {
@@ -6216,15 +6335,28 @@ html .screen > .tab-head.cal-top {
   color: var(--muted);
 }
 
-/* Dom Seg Ter… em cinza, letra fina. */
+/* Dom Seg Ter… embaixo de uma linha fina. A fileira vai de borda a borda da tela (sai da ilha pelas
+   laterais) para cada dia ficar em cima da sua coluna; a linha vai só de uma borda à outra da ilha. */
 .cal-dows {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding: 8px 0 9px;
-  color: var(--muted);
+  margin: 12px calc(-10px - var(--cal-inset)) 0;
+  padding: 9px 0 11px;
+  color: #aeaeb2;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   text-align: center;
+}
+
+.cal-dows::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--cal-inset);
+  right: var(--cal-inset);
+  height: 0.5px;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 html.vt-running .hist-month-head {
@@ -6238,8 +6370,9 @@ html.vt-running .hist-month-head {
   flex-direction: column;
 }
 
+/* Para logo abaixo da ilha do topo (o título do mês aparece inteiro). */
 .cal-month {
-  scroll-margin-top: calc(var(--safe-top) + 128px);
+  scroll-margin-top: calc(var(--safe-top) + 160px);
 }
 
 .cal-month-title {
@@ -6388,6 +6521,15 @@ html.vt-running .hist-month-head {
   padding: 0 12px;
   border-radius: 10px;
   font-size: 13px;
+}
+
+.chip-row .log-tag {
+  gap: 6px;
+  border: 1px solid var(--chip-line);
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .ex-note-row {

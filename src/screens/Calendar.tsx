@@ -5,7 +5,6 @@ import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { addDays, duration, fromISODate, monthName, pad2, relativeDay, sessionMinutes, timeHM, todayISO, weekStart } from '../lib/format';
 import { scrollPositions } from '../lib/nav';
-import { useStatusBarColor } from '../lib/hooks';
 import { getProfile, saveProfile } from '../lib/repo';
 import { doneSessions } from '../lib/stats';
 import { daysByWeek as weeksOf, weeklyStreak } from '../lib/stickers';
@@ -13,8 +12,6 @@ import type { Session } from '../lib/types';
 
 const HEAD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** Cor do topo do calendário (a mesma do topo do treino). */
-const HEAD_GRAY = '#1c1c1e';
 
 /** "A · Peito e Tríceps" → "A · Peito": cabe embaixo do dia sem ser cortado no meio. */
 function shortTitle(title: string): string {
@@ -57,8 +54,6 @@ export function Calendar() {
   const asked = params.get('data');
   const openDay = asked && ISO_DAY.test(asked) ? asked : null;
   const data = useLiveQuery(async () => ({ sessions: await doneSessions(), profile: await getProfile() }), []);
-  // A barra do relógio fica cinza, emendada no topo.
-  useStatusBarColor(HEAD_GRAY, true);
 
   const sessions = data?.sessions ?? [];
   const byDate = new Map<string, Session[]>();
@@ -110,6 +105,9 @@ export function Calendar() {
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickDay = (iso: string | null) => setParams(iso ? { data: iso } : {}, { replace: true });
+  // "Hoje": volta para o mês atual, deslizando.
+  const goToday = () =>
+    document.querySelector(`[data-month="${today.slice(0, 7)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   // Enquanto o menu fecha, ele continua mostrando o último dia aberto.
   const lastDay = useRef(openDay);
   if (openDay) lastDay.current = openDay;
@@ -119,42 +117,50 @@ export function Calendar() {
   return (
     // Até os treinos chegarem, só o topo: os meses aparecem de uma vez, já com os círculos e no mês certo.
     <main className="screen tight" data-loading={data ? undefined : ''}>
-      {/* Como no Hevy: topo cinza com o título no meio, a sequência e os dias da semana, tudo preso ao rolar. */}
+      {/* Ilha de vidro solta no topo (como o menu de baixo): os meses passam por trás, borrados. */}
       <header className="tab-head cal-top">
-        <div className="cal-head-row">
-          <span aria-hidden="true" />
-          <h1 className="cal-title">Calendário</h1>
-          <Link to={`/dia/novo?data=${today}`} className="glass circle" aria-label="Adicionar treino">
-            <Icon name="plus" size={22} stroke={2.4} />
-          </Link>
-        </div>
+        <div className="cal-island">
+          <div className="cal-head-row">
+            <h1 className="cal-title">Calendário</h1>
+            <button type="button" className="cal-today" onClick={goToday}>
+              Hoje
+            </button>
+            <Link to={`/dia/novo?data=${today}`} className="glass circle" aria-label="Adicionar treino">
+              <Icon name="plus" size={22} stroke={2.4} />
+            </Link>
+          </div>
 
-        {/* Semanas seguidas na meta e dias desde o último treino. */}
-        <div className="cal-streak">
-          {/* Tocar abre a janela que explica a meta e deixa mudar. */}
-          <button type="button" className="cal-streak-btn" disabled={!data} aria-haspopup="dialog" onClick={() => setGoalOpen(true)}>
-            {data && (
-              <>
-                <Icon name="flame" size={15} color="#ff8a3d" />
-                {streak} {streak === 1 ? 'semana' : 'semanas'} na meta
-                <Icon name="next" size={13} stroke={2.6} color="var(--muted)" />
-              </>
-            )}
-          </button>
-          <span>
-            {data && (
-              <>
-                <Icon name="moon" size={14} color="var(--accent)" />
-                {restDays === null ? 'Nenhum treino ainda' : restDays === 0 ? 'Treinou hoje' : `${restDays} ${restDays === 1 ? 'dia' : 'dias'} de descanso`}
-              </>
-            )}
-          </span>
-        </div>
+          {/* Dois botões: semanas seguidas na meta (abre a meta) e dias desde o último treino (abre esse dia). */}
+          <div className="cal-streak">
+            <button type="button" className="cal-streak-btn" disabled={!data} aria-haspopup="dialog" onClick={() => setGoalOpen(true)}>
+              {data && (
+                <>
+                  <Icon name="flame" size={15} color="#ff8a3d" />
+                  <span>
+                    {streak} {streak === 1 ? 'semana' : 'semanas'} na meta
+                  </span>
+                  <Icon name="next" size={12} stroke={2.6} color="var(--muted)" />
+                </>
+              )}
+            </button>
+            <button type="button" className="cal-streak-btn" disabled={!lastDate} aria-haspopup="dialog" onClick={() => lastDate && pickDay(lastDate)}>
+              {data && (
+                <>
+                  <Icon name="moon" size={14} color="var(--accent)" />
+                  <span>
+                    {restDays === null ? 'Nenhum treino ainda' : restDays === 0 ? 'Treinou hoje' : `${restDays} ${restDays === 1 ? 'dia' : 'dias'} de descanso`}
+                  </span>
+                  {lastDate && <Icon name="next" size={12} stroke={2.6} color="var(--muted)" />}
+                </>
+              )}
+            </button>
+          </div>
 
-        <div className="cal-dows" aria-hidden="true">
-          {HEAD.map((h) => (
-            <span key={h}>{h}</span>
-          ))}
+          <div className="cal-dows" aria-hidden="true">
+            {HEAD.map((h) => (
+              <span key={h}>{h}</span>
+            ))}
+          </div>
         </div>
       </header>
 

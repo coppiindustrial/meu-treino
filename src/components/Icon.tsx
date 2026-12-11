@@ -96,6 +96,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  bolt: <path d="M13 2.5L5 13.5h6.5L11 21.5l8-11h-6.5z" />,
   timer: (
     <>
       <circle cx="12" cy="13" r="8" />

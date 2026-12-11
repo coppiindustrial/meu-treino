@@ -10,7 +10,7 @@ import { EmptyState, LoadingScreen } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
 import { cardioElapsed, useCardio, useCardioNow } from '../components/CardioTimer';
 import { useRest } from '../components/RestTimer';
-import { IntervalConfigButtons, TirosRunner } from '../components/Intervals';
+import { IntervalConfigButtons, intervalTotal, TirosRunner } from '../components/Intervals';
 import { RestSheet, SetRow, SetTypeSheet, UniChip } from '../components/SetRow';
 import { ReorderHint, ReorderList, type ReorderEntry } from '../components/ReorderScreen';
 import { SwipeRow } from '../components/SwipeRow';
@@ -219,7 +219,17 @@ export function ActiveSession() {
           </button>
         </div>
         <div className="chip-row">
-          {cardio && <span className="log-tag">{logTypeName(logType)}</span>}
+          {cardio && (
+            <span className="log-tag">
+              {logType === 'tiros' && <Icon name="bolt" size={15} />}
+              {logTypeName(logType)}
+            </span>
+          )}
+          {logType === 'tiros' && (
+            <span className="log-tag">
+              <Icon name="timer" size={15} /> Total: {formatDuration(intervalTotal(it.interval))}
+            </span>
+          )}
           {logType !== 'tiros' && (
             <button type="button" className="rest-link" onClick={() => setRestFor(it.id)}>
               <Icon name="timer" size={16} /> Descanso: {restText(restOf(it))}
