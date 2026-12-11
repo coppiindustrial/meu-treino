@@ -156,11 +156,13 @@ export function Calendar() {
             </button>
           </div>
 
-          <div className="cal-dows" aria-hidden="true">
-            {HEAD.map((h) => (
-              <span key={h}>{h}</span>
-            ))}
-          </div>
+        </div>
+
+        {/* Dias da semana fora da ilha, numa faixa fina logo abaixo dela (cada um em cima da sua coluna). */}
+        <div className="cal-dows" aria-hidden="true">
+          {HEAD.map((h) => (
+            <span key={h}>{h}</span>
+          ))}
         </div>
       </header>
 

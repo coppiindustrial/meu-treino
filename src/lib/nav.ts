@@ -41,6 +41,11 @@ export function historyDepth(): number {
 
 export type NavDir = 'forward' | 'back' | 'tab' | 'none';
 
+/** Telas com o menu de baixo (as abas). */
+export function isTabRoute(pathname: string): boolean {
+  return ['/', '/treinos', '/calendario', '/progresso', '/perfil'].includes(pathname);
+}
+
 /**
  * Troca de tela pelo código (depois de salvar, excluir, iniciar...) sempre com a animação de deslizar,
  * igual aos links. `go(-1)` volta deslizando para a direita; um endereço entra pela direita, a não ser
@@ -51,10 +56,14 @@ export function useSlideNavigate(): (to: string | number, opts?: { dir?: NavDir;
   return useCallback(
     (to, opts = {}) => {
       const dir = opts.dir ?? (typeof to === 'number' && to < 0 ? 'back' : 'forward');
-      withTransition(dir, () => {
-        if (typeof to === 'number') navigate(to);
-        else navigate(to, { replace: opts.replace });
-      });
+      withTransition(
+        dir,
+        () => {
+          if (typeof to === 'number') navigate(to);
+          else navigate(to, { replace: opts.replace });
+        },
+        typeof to === 'string' ? to : undefined,
+      );
     },
     [navigate],
   );
@@ -67,8 +76,9 @@ type DocWithVT = Document & {
 /**
  * Troca de tela com animação (View Transitions). A tela antiga fica "congelada"
  * enquanto a nova carrega os dados, e então desliza. Sem suporte, troca na hora.
+ * `to` (o endereço de destino, quando se sabe) diz se a tela nova tem o menu de baixo.
  */
-export function withTransition(dir: NavDir, update: () => void): void {
+export function withTransition(dir: NavDir, update: () => void, to?: string): void {
   const doc = document as DocWithVT;
   // Abas e seletores trocam na hora (a bolha já anda no toque); só as telas internas deslizam.
   if (dir === 'tab' || dir === 'none') {
@@ -83,7 +93,14 @@ export function withTransition(dir: NavDir, update: () => void): void {
     update();
     return;
   }
-  document.documentElement.dataset.nav = dir;
+  const root = document.documentElement;
+  root.dataset.nav = dir;
+  // Entre uma tela com o menu de baixo e outra sem ele (ex.: o + do calendário abre o Adicionar treino),
+  // o menu entra na "foto" da tela e desliza junto com ela. Com camada própria, ele sumia na hora do
+  // toque (ou aparecia de uma vez na volta), e a troca parecia piscar antes de a tela andar.
+  const hadTabs = !!document.querySelector('.tabbar-inner');
+  const flatTabbar = () => root.setAttribute('data-tabbar-flat', '');
+  if (hadTabs && to !== undefined && !isTabRoute(to.split('?')[0])) flatTabbar();
   // Durante a animação o vidro fica sem desfoque: nas "fotos" da troca de tela o Safari desenhava
   // o desfoque errado (borrão no lugar do menu ou do botão fixo de baixo).
   const endBlurless = blurless();
@@ -102,13 +119,19 @@ export function withTransition(dir: NavDir, update: () => void): void {
     clearTimeout(fallback);
     run();
     await screenReady(fromHash, fromMain);
+    // Voltando para uma aba: o menu que acabou de aparecer vai na foto da tela nova.
+    if (!hadTabs && document.querySelector('.tabbar-inner')) flatTabbar();
   }) as { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> } | undefined;
   // Uma animação cancelada (ex.: outro toque no meio) não é erro: a tela já trocou.
   vt?.ready?.catch(() => undefined);
   vt?.updateCallbackDone?.catch(() => undefined);
+  let ended = false;
   const end = () => {
+    if (ended) return;
+    ended = true;
     endBlurless();
     endSliding();
+    root.removeAttribute('data-tabbar-flat');
   };
   if (vt?.finished) vt.finished.then(end, end);
   else end();

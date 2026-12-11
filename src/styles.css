@@ -2457,6 +2457,12 @@ body:has(.session-screen) .rest-bar:not(.done) {
   animation: none;
 }
 
+/* Entre uma tela com o menu e outra sem ele (ex.: o + do calendário), o menu vai na "foto" da tela e
+   desliza junto com ela, em vez de sumir na hora do toque (marcado em withTransition). */
+html[data-tabbar-flat] .tabbar-inner {
+  view-transition-name: none;
+}
+
 /* Com uma janela de baixo aberta (ex.: o dia no Calendário ao voltar do resumo), o menu e o botão fixo
    entram na foto da tela, atrás da janela; com camada própria eles ficariam por cima dela durante a animação. */
 html:has(.sheet-backdrop) .tabbar-inner,
@@ -5839,10 +5845,6 @@ label.form-row:has(.form-overlay):active {
   background: linear-gradient(180deg, #000 0, #000 var(--safe-top), rgba(0, 0, 0, 0) calc(var(--safe-top) + 6px));
 }
 
-.day-top .glass-island {
-  padding-bottom: 10px;
-}
-
 .day-top .island-title {
   font-size: 20px;
   margin-left: 2px;
@@ -6091,8 +6093,8 @@ html .screen > .tab-head.cal-top {
 /* Ilha de vidro do topo (Calendário e Adicionar treino). */
 .glass-island {
   position: relative;
-  padding: 14px 10px 0;
-  border-radius: 30px;
+  padding: 14px 10px 10px;
+  border-radius: 22px;
   background: rgba(22, 22, 24, 0.62);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
@@ -6115,13 +6117,15 @@ html.vt-running .glass-island {
   gap: 10px;
 }
 
+/* Do tamanho do título das outras abas. */
 .island-title {
   flex: 1;
   min-width: 0;
   margin: 0 0 0 8px;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 /* "Hoje": pílula clara dentro do vidro, letra azul. Texto centrado pelo flex, sem o 1,5 px a mais
@@ -6154,7 +6158,7 @@ html.vt-running .glass-island {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   margin-top: 12px;
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
@@ -6360,14 +6364,15 @@ html.vt-running .glass-island {
   color: var(--muted);
 }
 
-/* Dom Seg Ter… embaixo de uma linha fina. A fileira vai de borda a borda da tela (sai da ilha pelas
-   laterais) para cada dia ficar em cima da sua coluna; a linha vai só de uma borda à outra da ilha. */
+/* Dom Seg Ter… fora da ilha, numa faixa fina logo abaixo dela, de borda a borda da tela (cada dia em
+   cima da sua coluna). Fundo preto borrado que se desfaz embaixo: os meses passam por trás sem brigar
+   com as letras. */
 .cal-dows {
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 12px calc(-10px - var(--cal-inset)) 0;
-  padding: 9px 0 11px;
+  margin: 0 calc(-1 * var(--cal-inset));
+  padding: 12px 0 12px;
   color: #aeaeb2;
   font-size: 12px;
   font-weight: 600;
@@ -6377,11 +6382,19 @@ html.vt-running .glass-island {
 .cal-dows::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: var(--cal-inset);
-  right: var(--cal-inset);
-  height: 0.5px;
-  background: rgba(255, 255, 255, 0.12);
+  inset: 0 0 -8px;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent);
+  mask-image: linear-gradient(180deg, #000 78%, transparent);
+}
+
+html.vt-running .cal-dows::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.9);
 }
 
 html.vt-running .hist-month-head {
@@ -6397,7 +6410,7 @@ html.vt-running .hist-month-head {
 
 /* Para logo abaixo da ilha do topo (o título do mês aparece inteiro). */
 .cal-month {
-  scroll-margin-top: calc(var(--safe-top) + 160px);
+  scroll-margin-top: calc(var(--safe-top) + 164px);
 }
 
 .cal-month-title {

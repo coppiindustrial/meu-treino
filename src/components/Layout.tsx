@@ -6,7 +6,7 @@ import { deleteSession, getActiveSession } from '../lib/repo';
 import { useDialogs } from './Dialogs';
 import { useCardio } from './CardioTimer';
 import { useRest } from './RestTimer';
-import { withTransition } from '../lib/nav';
+import { isTabRoute, withTransition } from '../lib/nav';
 import { Icon, type IconName } from './Icon';
 import { GlassTabs } from './glassTabs';
 import { tick } from '../lib/touch';
@@ -209,9 +209,7 @@ function SessionStrip() {
   );
 }
 
-export function isTabRoute(pathname: string): boolean {
-  return ['/', '/treinos', '/calendario', '/progresso', '/perfil'].includes(pathname);
-}
+export { isTabRoute };
 
 /** Botão redondo de vidro para voltar: volta no histórico ou vai para um endereço padrão. */
 export function BackButton({ to }: { to?: string; label?: string }) {
