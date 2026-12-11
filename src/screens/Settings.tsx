@@ -13,7 +13,7 @@ import { getProfile, saveProfile } from '../lib/repo';
 import { useSyncState, type SyncStatus } from '../lib/sync';
 import { hapticsEnabled, setHapticsEnabled } from '../lib/touch';
 
-/** Descansos mais usados (em segundos); "Outro…" deixa digitar. */
+/** Descansos mais usados (em segundos); "Outro" deixa digitar. */
 const REST_OPTIONS = [30, 45, 60, 90, 120, 180];
 
 const SYNC_VALUE: Record<SyncStatus, string> = {
@@ -191,7 +191,7 @@ export function Settings() {
           })),
           {
             key: 'outro',
-            label: 'Outro…',
+            label: 'Outro',
             sub: REST_OPTIONS.includes(profile.restSeconds) ? undefined : restText(profile.restSeconds),
             checked: !REST_OPTIONS.includes(profile.restSeconds),
             onSelect: () => void editRest(),

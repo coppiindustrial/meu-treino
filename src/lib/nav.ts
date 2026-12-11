@@ -132,7 +132,8 @@ async function screenReady(fromHash: string, fromMain: Element | null): Promise<
     const main = document.querySelector('main');
     // A mesma tela com outro conteúdo (ex.: outro exercício) pode reaproveitar o <main>.
     const replaced = main !== fromMain || elapsed > 150;
-    if (moved && replaced && main && main.childElementCount > 0 && !main.hasAttribute('data-loading')) return;
+    const partLoading = !!main && [...main.querySelectorAll('[data-loading]')].some((el) => !el.closest('[hidden]'));
+    if (moved && replaced && main && main.childElementCount > 0 && !main.hasAttribute('data-loading') && !partLoading) return;
     await new Promise((r) => setTimeout(r, 16));
   }
 }

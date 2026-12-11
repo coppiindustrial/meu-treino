@@ -211,7 +211,7 @@ export function Profile() {
           ...GOALS.map((g) => ({ key: g, label: g, checked: profile.goal === g, onSelect: () => void saveProfile({ goal: g }) })),
           {
             key: 'outro',
-            label: 'Outro…',
+            label: 'Outro',
             sub: !GOALS.includes(profile.goal) && profile.goal ? profile.goal : undefined,
             checked: !!profile.goal && !GOALS.includes(profile.goal),
             onSelect: () => void otherGoal(),

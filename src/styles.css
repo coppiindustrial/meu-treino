@@ -833,6 +833,12 @@ p {
   background: var(--accent-soft);
 }
 
+/* Liga/desliga que só acerta o estado ao abrir a tela, sem animar. */
+.switch.still,
+.switch.still span {
+  transition: none !important;
+}
+
 /* A bolinha desliza com um leve balanço, como no iPhone, e estica enquanto o dedo segura.
    Sombra por igual em volta: a sombra só embaixo escurecia a folga de baixo e a bolinha parecia subir. */
 /* Bolinha presa a 3 px de cada borda: centro exato também no Safari do iPhone
@@ -5339,7 +5345,7 @@ label.form-row:has(.form-overlay):active {
 }
 
 /* Menu "Qual treino você fez?": cada rotina num cartão, os treinos com a letra numa etiqueta cinza
-   (azul no escolhido) e linhas finas alinhadas ao texto. A rotina abre e fecha deslizando. */
+   (azul no escolhido) e linhas finas de fora a fora. A rotina abre e fecha deslizando. */
 .pick-list {
   display: flex;
   flex-direction: column;
@@ -5350,7 +5356,7 @@ label.form-row:has(.form-overlay):active {
 .pick-card {
   overflow: hidden;
   border-radius: 12px;
-  background: #222224;
+  background: var(--sheet-fill);
 }
 
 .pick-head {
@@ -5412,6 +5418,7 @@ label.form-row:has(.form-overlay):active {
   overflow: hidden;
 }
 
+/* A linha fina vai de uma borda à outra do cartão, como nas outras listas. */
 .pick-row {
   display: flex;
   align-items: stretch;
@@ -5419,6 +5426,7 @@ label.form-row:has(.form-overlay):active {
   width: 100%;
   padding: 0 0 0 14px;
   border: 0;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.1);
   background: none;
   color: var(--text);
   font: inherit;
@@ -5436,7 +5444,7 @@ label.form-row:has(.form-overlay):active {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #333336;
+  background: var(--sheet-fill-2);
   color: var(--text);
   display: flex;
   align-items: center;
@@ -5451,7 +5459,6 @@ label.form-row:has(.form-overlay):active {
   color: #fff;
 }
 
-/* A linha fina fica só embaixo do texto (a etiqueta da letra não é cortada por ela). */
 .pick-text {
   flex: 1 1 auto;
   min-width: 0;
@@ -5460,7 +5467,6 @@ label.form-row:has(.form-overlay):active {
   align-items: center;
   gap: 10px;
   padding-right: 14px;
-  border-top: 1px solid #2c2c2e;
 }
 
 .pick-title {
@@ -5470,7 +5476,9 @@ label.form-row:has(.form-overlay):active {
 
 /* "Outra atividade": um cartão só com a linha. */
 .pick-row.pick-other {
-  background: #222224;
+  border-top: 0;
+  border-radius: 12px;
+  background: var(--sheet-fill);
 }
 
 .pick-other .pick-tile {
@@ -5483,7 +5491,6 @@ label.form-row:has(.form-overlay):active {
 
 .pick-other .pick-text {
   min-height: 62px;
-  border-top: 0;
 }
 
 .form-row:has(.form-time) .form-key {

@@ -70,12 +70,20 @@ function merge(custom: CustomExercise[], prefs: ExercisePref[]): ExerciseView[] 
   return list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
+// Última leitura: a próxima tela já começa com os nomes certos (sem "Exercício removido" piscando).
+let lastExerciseData: { custom: CustomExercise[]; prefs: ExercisePref[] } | undefined;
+
 /** Todos os exercícios (padrão + criados por você), já com suas preferências. */
 export function useExercises(): { list: ExerciseView[]; map: Map<string, ExerciseView>; ready: boolean } {
-  const data = useLiveQuery(async () => {
-    const [custom, prefs] = await Promise.all([db.customExercises.toArray(), db.exercisePrefs.toArray()]);
-    return { custom, prefs };
-  }, []);
+  const data = useLiveQuery(
+    async () => {
+      const [custom, prefs] = await Promise.all([db.customExercises.toArray(), db.exercisePrefs.toArray()]);
+      lastExerciseData = { custom, prefs };
+      return lastExerciseData;
+    },
+    [],
+    lastExerciseData,
+  );
   return useMemo(() => {
     const list = merge(data?.custom ?? [], data?.prefs ?? []);
     return { list, map: new Map(list.map((e) => [e.id, e])), ready: data !== undefined };

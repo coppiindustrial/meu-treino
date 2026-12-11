@@ -41,7 +41,7 @@ export function Progress() {
   };
 
   return (
-    <main className="screen tight fade-in">
+    <main className="screen tight">
       <header className="tab-head">
         <h1 className="h1">Progresso</h1>
         {tab === 'corpo' && (
@@ -70,10 +70,29 @@ export function Progress() {
   );
 }
 
+/**
+ * O que a aba Cargas mostrou por último. Ao voltar de outra tela (ex.: o resumo de um treino do histórico)
+ * ela abre no mesmo exercício e período, já com os dados, em vez de montar tudo de novo e piscar.
+ */
+const loadsMemo: {
+  chosen: string | null;
+  period: string;
+  used?: { ids: string[]; last: Record<string, string> };
+  history: Map<string, HistoryPoint[]>;
+} = { chosen: null, period: '3M', history: new Map() };
+
 function LoadsPanel() {
-  const { map } = useExercises();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [period, setPeriod] = useState('3M');
+  const { map, ready } = useExercises();
+  const [chosen, setChosenState] = useState<string | null>(loadsMemo.chosen);
+  const [period, setPeriodState] = useState(loadsMemo.period);
+  const setChosen = (id: string | null) => {
+    loadsMemo.chosen = id;
+    setChosenState(id);
+  };
+  const setPeriod = (p: string) => {
+    loadsMemo.period = p;
+    setPeriodState(p);
+  };
   const [picked, setPicked] = useState<number | null>(null);
   const [uniChosen, setUniChosen] = useState<boolean | null>(null);
 
@@ -91,12 +110,15 @@ function LoadsPanel() {
       .sort((a, b) => (a[1] < b[1] ? 1 : -1))
       .map(([id]) => id);
     return { ids, last };
-  }, []);
+  }, [], loadsMemo.used);
+  if (used) loadsMemo.used = used;
 
   const selected = chosen ?? used?.ids[0] ?? null;
-  const history = useLiveQuery(async () => (selected ? exerciseHistory(selected) : []), [selected]);
+  const history = useLiveQuery(async () => (selected ? exerciseHistory(selected) : []), [selected], selected ? loadsMemo.history.get(selected) : []);
+  if (selected && history) loadsMemo.history.set(selected, history);
 
-  if (!used) return null;
+  // Só na primeira vez: a troca de tela espera os dados (data-loading) em vez de mostrar a tela vazia.
+  if (!used || !ready || history === undefined) return <div data-loading="" />;
 
   const ex = selected ? exerciseOrMissing(map, selected) : null;
   const cardio = ex ? isCardio(ex.logType) : false;

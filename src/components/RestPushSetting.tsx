@@ -10,22 +10,45 @@ const HINT: Partial<Record<PushStatus, string>> = {
   denied: 'Bloqueado. Libere em Ajustes › Notificações › Meu Treino.',
 };
 
-/** Linha do Perfil: ligar os avisos de fim do descanso e mandar um aviso de teste. */
-/** tile: cor do quadradinho do ícone (Configurações). */
+// Último estado conhecido: o botão já abre ligado ou desligado, em vez de nascer desligado e trocar.
+const STATUS_KEY = 'restPushStatus';
+const savedStatus = (): PushStatus | null => {
+  try {
+    return localStorage.getItem(STATUS_KEY) as PushStatus | null;
+  } catch {
+    return null;
+  }
+};
+
+/** Linha das Configurações: ligar os avisos de fim do descanso e mandar um aviso de teste; "tile" é a cor do quadradinho do ícone. */
 export function RestPushSetting({ tile }: { tile?: string } = {}) {
   const { toast } = useDialogs();
-  const [status, setStatus] = useState<PushStatus | null>(null);
+  const [status, setStatusState] = useState<PushStatus | null>(savedStatus);
   const [busy, setBusy] = useState(false);
+  // Até confirmar o estado no aparelho o botão não anima (se mudar, muda parado).
+  const [settled, setSettled] = useState(false);
+  const setStatus = (next: PushStatus) => {
+    try {
+      localStorage.setItem(STATUS_KEY, next);
+    } catch {
+      /* sem espaço: só não guarda */
+    }
+    setStatusState(next);
+  };
 
   useEffect(() => {
-    void pushStatus().then(setStatus);
+    void pushStatus().then((next) => {
+      setStatus(next);
+      requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const on = status === 'on';
   const hint = status ? HINT[status] : undefined;
 
   const toggle = async () => {
-    if (!status || busy) return;
+    if (!status || !settled || busy) return;
     if (hint) {
       toast(hint);
       return;
@@ -68,7 +91,7 @@ export function RestPushSetting({ tile }: { tile?: string } = {}) {
           <span>{tile ? 'Avisar no fim do descanso' : 'Avisar quando o descanso acabar'}</span>
           {hint && <span className="tiny muted">{hint}</span>}
         </span>
-        <span className="switch" aria-hidden="true" aria-checked={on}>
+        <span className={`switch${settled ? '' : ' still'}`} aria-hidden="true" aria-checked={on}>
           <span />
         </span>
       </button>

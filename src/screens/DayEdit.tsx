@@ -655,7 +655,7 @@ export function DayEdit() {
             <span className="pick-text">
               <span className="col grow" style={{ gap: 2, minWidth: 0 }}>
                 <span className="pick-title">Outra atividade</span>
-                <span className="pick-sub">Cardio, aula, esporte…</span>
+                <span className="pick-sub">Cardio, aula ou esporte</span>
               </span>
               {workoutId === OTHER && <Icon name="check" size={20} stroke={2.8} color="var(--accent)" />}
             </span>
