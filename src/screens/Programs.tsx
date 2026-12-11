@@ -165,7 +165,7 @@ export function Programs() {
                 <div className={`other-prog ${open ? 'open' : ''}`}>
                   <button type="button" className={`other-head ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => toggle(p.id)}>
                     <span className="col grow" style={{ minWidth: 0 }}>
-                      <span className="ellipsis" style={{ fontWeight: 700 }}>
+                      <span className="ellipsis" style={{ fontWeight: 500 }}>
                         {p.name}
                       </span>
                       <span className="tiny muted">{status}</span>
@@ -185,7 +185,7 @@ export function Programs() {
                           <Link key={w.id} to={`/treino/${w.id}`} className="other-workout tap-row" draggable={false}>
                             <span className="letter-tile sm">{w.letter}</span>
                             <span className="col grow" style={{ minWidth: 0 }}>
-                              <span className="ellipsis" style={{ fontWeight: 600 }}>
+                              <span className="ellipsis" style={{ fontWeight: 500 }}>
                                 {w.name}
                               </span>
                               <span className="tiny muted">
@@ -199,10 +199,11 @@ export function Programs() {
                       })}
                       {ws.length === 0 && <span className="small muted other-workout">Nenhum treino nesta rotina.</span>}
                       <div className="other-foot">
-                        <Link to={`/ficha/${p.id}`} className="sum-reopen" draggable={false} style={{ fontSize: 15 }}>
+                        <Link to={`/ficha/${p.id}`} className="other-open" draggable={false}>
                           Abrir rotina
+                          <Icon name="next" size={16} stroke={2.2} />
                         </Link>
-                        <button type="button" className="btn small outline-accent" onClick={() => activate(p)}>
+                        <button type="button" className="other-activate" onClick={() => activate(p)}>
                           Ativar
                         </button>
                       </div>

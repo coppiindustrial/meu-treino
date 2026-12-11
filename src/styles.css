@@ -810,28 +810,31 @@ p {
   color: var(--accent);
 }
 
+/* Cor "azul suave": trilho cinza desligado; ligado, trilho azul escuro e bolinha azul. */
 .switch {
+  position: relative;
   width: 52px;
   min-width: 52px;
   height: 32px;
   border-radius: 16px;
   border: 0;
-  background: var(--border-2);
-  padding: 3px;
-  display: flex;
-  /* Centro garantido também no Safari (o botão nativo dele não alinha os filhos do mesmo jeito). */
-  align-items: center;
-  justify-content: flex-start;
+  background: #2c2c2e;
+  padding: 0;
   transition: background-color 0.3s ease;
 }
 
 .switch[aria-checked='true'] {
-  background: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* A bolinha desliza com um leve balanço, como no iPhone, e estica enquanto o dedo segura.
    Sombra por igual em volta: a sombra só embaixo escurecia a folga de baixo e a bolinha parecia subir. */
+/* Bolinha presa a 3 px de cada borda: centro exato também no Safari do iPhone
+   (alinhada pelo botão, ela ficava um pouco mais alta). */
 .switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
   width: 26px;
   height: 26px;
   border-radius: 13px;
@@ -846,7 +849,7 @@ p {
 }
 
 .switch[aria-checked='true'] span {
-  background: var(--on-accent);
+  background: var(--accent);
   transform: translateX(20px);
 }
 
@@ -5892,9 +5895,40 @@ html .screen.day-edit > .topbar.day-top {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 50px;
+  min-height: 56px;
   padding: 0 14px 0 24px;
   border-top: 0.5px solid var(--border-2);
+}
+
+/* Com os botões no fim, a rotina termina neles: o mesmo espaço em cima e embaixo. */
+.other-body:has(.other-foot) {
+  padding-bottom: 0;
+}
+
+.other-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.other-open:active,
+.other-activate:active {
+  opacity: 0.6;
+}
+
+.other-activate {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .letter-tile.sm {
@@ -7980,4 +8014,110 @@ html.vt-running .screen.session-live > .topbar {
   margin: 10px 2px 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+/* ------------------------------------------------------------ Tela da rotina: cartões com os exercícios e Iniciar */
+
+.rt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rt-meta span {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rt-meta b {
+  color: var(--accent);
+}
+
+.rt-card {
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid transparent;
+}
+
+/* O próximo da sequência ganha a borda azul. */
+.rt-card.next {
+  border-color: rgba(10, 132, 255, 0.55);
+}
+
+.rt-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+}
+
+.rt-head:active {
+  opacity: 0.6;
+}
+
+.letter.next {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rt-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.rt-next {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.rt-exs {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rt-card .routine-start {
+  margin-top: 12px;
+  height: 40px;
+  font-size: 15px;
+}
+
+.routine-start.soft {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.rt-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+}
+
+.rt-add:active {
+  opacity: 0.6;
 }

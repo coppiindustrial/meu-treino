@@ -8,15 +8,19 @@ import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Lay
 import { LongPressSort } from '../components/LongPressSort';
 import { useSlideNavigate } from '../lib/nav';
 import { db } from '../lib/db';
-import { dayMonth, fullDate, toISODate } from '../lib/format';
+import { useExercises } from '../lib/exercises';
+import { dayMonth, fullDate, relativeDay, toISODate, todayISO } from '../lib/format';
 import {
   activateProgram,
   archiveProgram,
   createWorkout,
   deleteProgram,
   duplicateProgram,
+  getActiveSession,
+  itemsOf,
   renameProgram,
   reorderWorkouts,
+  startSession,
   workoutsOf,
 } from '../lib/repo';
 
@@ -25,20 +29,22 @@ export function ProgramDetail() {
   const go = useSlideNavigate();
   const { prompt, confirm, toast } = useDialogs();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { map } = useExercises();
 
   const data = useLiveQuery(async () => {
     const program = await db.programs.get(programId);
     const workouts = await workoutsOf(programId);
-    const counts: Record<string, number> = {};
-    for (const w of workouts) {
-      counts[w.id] = await db.workoutItems.where('workoutId').equals(w.id).filter((i) => !i.deleted).count();
-    }
-    const sessions = await db.sessions.where('programId').equals(programId).filter((s) => !s.deleted && s.status === 'done').count();
-    return { program, workouts, counts, sessions };
+    const items = await Promise.all(workouts.map((w) => itemsOf(w.id)));
+    const done = (await db.sessions.where('programId').equals(programId).filter((s) => !s.deleted && s.status === 'done').toArray()).sort(
+      (a, b) => (a.date === b.date ? (b.startedAt ?? 0) - (a.startedAt ?? 0) : a.date < b.date ? 1 : -1),
+    );
+    const running = await getActiveSession();
+    return { program, workouts, items, done, running };
   }, [programId]);
 
   if (!data) return <LoadingScreen back="/treinos" />;
-  const { program, workouts, counts, sessions } = data;
+  const { program, workouts, items, done, running } = data;
+  const sessions = done.length;
   if (!program || program.deleted) {
     return (
       <main className="screen no-tabs">
@@ -54,6 +60,23 @@ export function ProgramDetail() {
       : program.status === 'ready'
         ? 'Pronta para usar'
         : `Encerrada${program.endedAt ? ` em ${fullDate(toISODate(new Date(program.endedAt)))}` : ''}`;
+
+  const isActive = program.status === 'active';
+  // Último dia feito de cada treino (as sessões já vêm da mais nova para a mais velha).
+  const lastDone = new Map<string, string>();
+  for (const s of done) if (s.workoutId && !lastDone.has(s.workoutId)) lastDone.set(s.workoutId, s.date);
+  // Próximo da sequência: o que vem depois do último feito (do C volta ao A). Sem nenhum feito, o primeiro.
+  const lastWorkoutIdx = workouts.findIndex((w) => w.id === done.find((s) => workouts.some((x) => x.id === s.workoutId))?.workoutId);
+  const nextId = isActive && workouts.length > 1 ? workouts[(lastWorkoutIdx + 1) % workouts.length].id : null;
+  // Média por semana desde o começo da rotina (ou do primeiro treino feito).
+  const firstDay = program.startedAt ? toISODate(new Date(program.startedAt)) : done[done.length - 1]?.date;
+  const weeks = firstDay ? Math.max(1, (Date.parse(todayISO()) - Date.parse(firstDay)) / (7 * 86400000)) : 1;
+  const perWeek = (sessions / weeks).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+  const start = async (workoutId: string) => {
+    await startSession(workoutId);
+    go('/sessao');
+  };
 
   const rename = async () => {
     const name = await prompt({ title: 'Renomear rotina', label: 'Nome da rotina', initial: program.name });
@@ -127,14 +150,37 @@ export function ProgramDetail() {
           </>
         }
       />
-      <div className="col">
-        <span className={`chip ${program.status === 'active' ? 'accent' : 'outline'}`}>{statusText}</span>
+      <div className="col" style={{ alignItems: 'flex-start' }}>
+        {isActive ? (
+          <span className="active-tag">
+            <i aria-hidden="true" />
+            {statusText}
+          </span>
+        ) : (
+          <span className="chip outline">{statusText}</span>
+        )}
         <h1 className="h1" style={{ marginTop: 6 }}>
           {program.name}
         </h1>
         <span className="small muted">
-          {workouts.length} {workouts.length === 1 ? 'treino' : 'treinos'} · {sessions} {sessions === 1 ? 'treino feito' : 'treinos feitos'}
+          {workouts.length} {workouts.length === 1 ? 'treino' : 'treinos'}
         </span>
+        {/* Números da rotina em pílulas: feitos, último e média por semana. */}
+        <div className="rt-meta">
+          <span>
+            <b>{sessions}</b> {sessions === 1 ? 'feito' : 'feitos'}
+          </span>
+          {done[0] && (
+            <span>
+              Último: <b>{['hoje', 'ontem'].includes(relativeDay(done[0].date)) ? relativeDay(done[0].date) : dayMonth(done[0].date)}</b>
+            </span>
+          )}
+          {sessions > 0 && (
+            <span>
+              <b>{perWeek}</b> por semana
+            </span>
+          )}
+        </div>
       </div>
 
       <section className="stack">
@@ -143,21 +189,43 @@ export function ProgramDetail() {
         )}
         <LongPressSort ids={workouts.map((w) => w.id)} onReorder={(ids) => void reorderWorkouts(program.id, ids)}>
           {(id) => {
-            const w = workouts.find((x) => x.id === id)!;
+            const i = workouts.findIndex((x) => x.id === id);
+            const w = workouts[i];
+            const list = items[i];
+            const isNext = w.id === nextId;
+            const last = lastDone.get(w.id);
             return (
-              <Link to={`/treino/${w.id}`} className="list-row" draggable={false}>
-                <div className="letter">{w.letter}</div>
-                <div className="col grow">
-                  <span style={{ fontWeight: 700 }}>{w.name}</span>
-                  <span className="tiny muted">
-                    {counts[w.id] ?? 0} {(counts[w.id] ?? 0) === 1 ? 'exercício' : 'exercícios'} · descanso {w.restSeconds} s
-                  </span>
-                </div>
-                <Icon name="next" size={20} color="var(--muted)" />
-              </Link>
+              // Cartão do treino: tocar no alto abre; o botão embaixo começa (só na rotina ativa).
+              <div className={`rt-card ${isNext ? 'next' : ''}`}>
+                <Link to={`/treino/${w.id}`} className="rt-head" draggable={false}>
+                  <div className={`letter ${isNext ? 'next' : ''}`}>{w.letter}</div>
+                  <div className="col grow" style={{ minWidth: 0 }}>
+                    <span className="rt-name">
+                      <span className="ellipsis">{w.name}</span>
+                      {isNext && <span className="rt-next">Próximo</span>}
+                    </span>
+                    <span className="tiny muted">
+                      {list.length} {list.length === 1 ? 'exercício' : 'exercícios'}
+                      {last ? ` · feito em ${dayMonth(last)}` : ''}
+                    </span>
+                  </div>
+                  <Icon name="next" size={20} color="var(--muted)" />
+                </Link>
+                <p className="rt-exs">
+                  {list.length === 0 ? 'Nenhum exercício ainda' : list.map((it) => map.get(it.exerciseId)?.name ?? 'Exercício').join(', ')}
+                </p>
+                {isActive && !running && list.length > 0 && (
+                  <button type="button" className={`routine-start ${isNext || !nextId ? '' : 'soft'}`} onClick={() => void start(w.id)}>
+                    Iniciar treino
+                  </button>
+                )}
+              </div>
             );
           }}
         </LongPressSort>
+        <button type="button" className="rt-add" onClick={addWorkout}>
+          <Icon name="plus" size={20} /> Adicionar treino
+        </button>
       </section>
 
       <ActionMenu
