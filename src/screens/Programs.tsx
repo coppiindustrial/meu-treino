@@ -82,7 +82,7 @@ export function Programs() {
     const last = lastDone(w.id);
     const count = itemCount(w.id);
     return (
-      <Link key={w.id} to={`/treino/${w.id}`} className="row tap-row" style={{ minHeight: 62, padding: '8px 4px', borderTop: '1px solid var(--border)', color: 'var(--text)' }}>
+      <Link key={w.id} to={`/treino/${w.id}`} className="row tap-row workout-line">
         <div className="letter">{w.letter}</div>
         <div className="col grow">
           <div className="row" style={{ gap: 8 }}>
