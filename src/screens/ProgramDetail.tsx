@@ -65,9 +65,6 @@ export function ProgramDetail() {
   // Último dia feito de cada treino (as sessões já vêm da mais nova para a mais velha).
   const lastDone = new Map<string, string>();
   for (const s of done) if (s.workoutId && !lastDone.has(s.workoutId)) lastDone.set(s.workoutId, s.date);
-  // Próximo da sequência: o que vem depois do último feito (do C volta ao A). Sem nenhum feito, o primeiro.
-  const lastWorkoutIdx = workouts.findIndex((w) => w.id === done.find((s) => workouts.some((x) => x.id === s.workoutId))?.workoutId);
-  const nextId = isActive && workouts.length > 1 ? workouts[(lastWorkoutIdx + 1) % workouts.length].id : null;
   // Média por semana desde o começo da rotina (ou do primeiro treino feito).
   const firstDay = program.startedAt ? toISODate(new Date(program.startedAt)) : done[done.length - 1]?.date;
   const weeks = firstDay ? Math.max(1, (Date.parse(todayISO()) - Date.parse(firstDay)) / (7 * 86400000)) : 1;
@@ -192,17 +189,15 @@ export function ProgramDetail() {
             const i = workouts.findIndex((x) => x.id === id);
             const w = workouts[i];
             const list = items[i];
-            const isNext = w.id === nextId;
             const last = lastDone.get(w.id);
             return (
               // Cartão do treino: tocar no alto abre; o botão embaixo começa (só na rotina ativa).
-              <div className={`rt-card ${isNext ? 'next' : ''}`}>
+              <div className="rt-card">
                 <Link to={`/treino/${w.id}`} className="rt-head" draggable={false}>
-                  <div className={`letter ${isNext ? 'next' : ''}`}>{w.letter}</div>
+                  <div className="letter">{w.letter}</div>
                   <div className="col grow" style={{ minWidth: 0 }}>
                     <span className="rt-name">
                       <span className="ellipsis">{w.name}</span>
-                      {isNext && <span className="rt-next">Próximo</span>}
                     </span>
                     <span className="tiny muted">
                       {list.length} {list.length === 1 ? 'exercício' : 'exercícios'}
@@ -215,7 +210,7 @@ export function ProgramDetail() {
                   {list.length === 0 ? 'Nenhum exercício ainda' : list.map((it) => map.get(it.exerciseId)?.name ?? 'Exercício').join(', ')}
                 </p>
                 {isActive && !running && list.length > 0 && (
-                  <button type="button" className={`routine-start ${isNext || !nextId ? '' : 'soft'}`} onClick={() => void start(w.id)}>
+                  <button type="button" className="routine-start soft" onClick={() => void start(w.id)}>
                     Iniciar treino
                   </button>
                 )}
