@@ -26,13 +26,15 @@ export function LogPills({
   onDistUnit: (u: DistUnit) => void;
   onUnit?: (u: LoadUnit) => void;
 }) {
+  // O menu nasce da fileira das pílulas (largura das duas juntas), não só da pílula tocada.
   const [menu, setMenu] = useState<{ kind: 'type' | 'unit'; el: HTMLElement } | null>(null);
+  const open = (kind: 'type' | 'unit', pill: HTMLElement) => setMenu({ kind, el: pill.parentElement ?? pill });
   const cardio = isCardio(logType);
   const showUnit = logType !== 'tempo' && (cardio || !!onUnit);
   return (
     <>
       <div className={`ex-pills ${showUnit ? '' : 'one'}`}>
-        <button type="button" className="ex-pill" aria-expanded={menu?.kind === 'type'} onClick={(e) => setMenu({ kind: 'type', el: e.currentTarget })}>
+        <button type="button" className="ex-pill" aria-expanded={menu?.kind === 'type'} onClick={(e) => open('type', e.currentTarget)}>
           <span className="grow">
             <small>Registro</small>
             <b>{logTypeName(logType)}</b>
@@ -40,7 +42,7 @@ export function LogPills({
           <Icon name="updown" size={16} stroke={2.2} color="var(--muted)" />
         </button>
         {showUnit && (
-          <button type="button" className="ex-pill" aria-expanded={menu?.kind === 'unit'} onClick={(e) => setMenu({ kind: 'unit', el: e.currentTarget })}>
+          <button type="button" className="ex-pill" aria-expanded={menu?.kind === 'unit'} onClick={(e) => open('unit', e.currentTarget)}>
             <span className="grow">
               <small>{cardio ? 'Distância em' : 'Carga em'}</small>
               <b>{cardio ? (distUnit === 'm' ? 'Metros' : 'Quilômetros') : UNITS.find((u) => u.id === unit)?.name}</b>
@@ -53,8 +55,7 @@ export function LogPills({
         open={menu?.kind === 'type'}
         anchor={menu?.el ?? null}
         onClose={() => setMenu(null)}
-        align="left"
-        width={300}
+        width="anchor"
         label="Tipo de registro"
         options={LOG_TYPES.map((t) => ({
           key: t.id,
@@ -71,8 +72,7 @@ export function LogPills({
         open={menu?.kind === 'unit'}
         anchor={menu?.el ?? null}
         onClose={() => setMenu(null)}
-        align="right"
-        width={260}
+        width="anchor"
         label={cardio ? 'Distância em' : 'Carga em'}
         options={
           cardio

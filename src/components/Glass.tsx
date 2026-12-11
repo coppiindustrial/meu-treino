@@ -25,7 +25,8 @@ export function GlassPopover({
   onClose: () => void;
   /** Lado do elemento em que a janela se alinha. */
   align?: 'right' | 'left' | 'center';
-  /** Largura em px, ou "anchor" para ter a mesma largura do que foi tocado. */
+  /** Largura em px, ou "anchor" para ter a mesma largura do que foi tocado.
+      Nunca fica mais estreita que o que foi tocado: um botão largo dá a largura dele ao menu. */
   width?: number | 'anchor';
   label?: string;
   children: ReactNode;
@@ -58,9 +59,12 @@ export function GlassPopover({
     const r = anchor.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const w = Math.min(width === 'anchor' ? r.width : width, vw - MARGIN * 2);
+    // Largura visível do que foi tocado: uma linha que vai até a borda da tela conta com a mesma margem dos dois lados.
+    const aw = Math.min(r.width, vw - r.left - Math.max(MARGIN, r.left));
+    const w = Math.min(width === 'anchor' ? aw : Math.max(width, aw), vw - MARGIN * 2);
     const h = panel.current.offsetHeight;
-    let left = align === 'right' ? r.right - w : align === 'left' ? r.left : r.left + r.width / 2 - w / 2;
+    // Da largura do botão: alinhado às bordas dele.
+    let left = w === aw ? r.left : align === 'right' ? r.right - w : align === 'left' ? r.left : r.left + r.width / 2 - w / 2;
     left = Math.max(MARGIN, Math.min(left, vw - w - MARGIN));
     const below = r.bottom + 8 + h <= vh - MARGIN || r.top - 8 - h < MARGIN;
     const top = below ? Math.min(r.bottom + 8, vh - h - MARGIN) : r.top - 8 - h;
@@ -198,7 +202,7 @@ export function DatePopover({
   const title = monthName(view.m);
 
   return (
-    <GlassPopover open={open} anchor={anchor} onClose={onClose} label="Escolher a data">
+    <GlassPopover open={open} anchor={anchor} onClose={onClose} width="anchor" label="Escolher a data">
       <div className="gcal">
         <div className="gcal-head">
           <b>
