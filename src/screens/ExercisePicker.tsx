@@ -11,17 +11,25 @@ import { equipmentName } from '../lib/equipment';
 import { exerciseOrMissing, normalize, useExercises } from '../lib/exercises';
 import { muscleName } from '../lib/muscles';
 import { historyDepth, markAdded, useSlideNavigate, withTransition } from '../lib/nav';
-import { addExercisesToSession, addExercisesToWorkout, getActiveSession, replaceWorkoutItemExercise } from '../lib/repo';
+import {
+  addExercisesToSession,
+  addExercisesToWorkout,
+  getActiveSession,
+  replaceSessionItemExercise,
+  replaceWorkoutItemExercise,
+  sessionSetsKeepable,
+} from '../lib/repo';
 import type { EquipmentId, MuscleId } from '../lib/types';
 
-type Mode = 'browse' | 'workout' | 'session' | 'replace';
+type Mode = 'browse' | 'workout' | 'session' | 'replace' | 'sessionReplace';
 
 export function ExercisePicker({ mode }: { mode: Mode }) {
   const { workoutId = '', itemId = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const go = useSlideNavigate();
-  const { toast } = useDialogs();
+  const { toast, choose } = useDialogs();
+  const isReplace = mode === 'replace' || mode === 'sessionReplace';
   const { list, map } = useExercises();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleId | null>(null);
@@ -31,7 +39,10 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   const [selected, setSelected] = useState<string[]>([]);
 
   // Substituir: o exercício que vai sair (a lista começa pelos do mesmo músculo).
-  const replacing = useLiveQuery(() => (mode === 'replace' && itemId ? db.workoutItems.get(itemId) : undefined), [mode, itemId]);
+  const replacing = useLiveQuery<{ exerciseId: string } | undefined>(
+    () => (!itemId ? undefined : mode === 'replace' ? db.workoutItems.get(itemId) : mode === 'sessionReplace' ? db.sessionItems.get(itemId) : undefined),
+    [mode, itemId],
+  );
   const current = replacing ? exerciseOrMissing(map, replacing.exerciseId) : null;
   const presetDone = useRef(false);
   useEffect(() => {
@@ -63,12 +74,12 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   }, [list, query, muscle, equipment, replacing]);
 
   const recent = useMemo(() => {
-    if (!usage || query || muscle || equipment || mode === 'browse' || mode === 'replace') return [];
+    if (!usage || query || muscle || equipment || mode === 'browse' || isReplace) return [];
     return list
       .filter((e) => (usage[e.id] ?? 0) > 0)
       .sort((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0))
       .slice(0, 6);
-  }, [usage, list, query, muscle, equipment, mode]);
+  }, [usage, list, query, muscle, equipment, mode, isReplace]);
 
   const adding = mode === 'workout' || mode === 'session';
 
@@ -77,6 +88,39 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   const replaceWith = async (exerciseId: string) => {
     if (replacingNow.current) return;
     replacingNow.current = true;
+    if (mode === 'sessionReplace') {
+      const item = await db.sessionItems.get(itemId);
+      const done = item?.sets.filter((s) => s.done).length ?? 0;
+      let keep = false;
+      if (item && done > 0) {
+        const canKeep = await sessionSetsKeepable(itemId, exerciseId);
+        const was = exerciseOrMissing(map, item.exerciseId).name;
+        const choice = await choose({
+          title: 'Trocar o exercício?',
+          message: canKeep
+            ? `Você já fez ${done} ${done === 1 ? 'série' : 'séries'} de ${was}. Elas podem continuar no exercício novo ou ser apagadas.`
+            : `Você já fez ${done} ${done === 1 ? 'série' : 'séries'} de ${was}. O exercício novo anota de outro jeito, então elas serão apagadas.`,
+          options: canKeep
+            ? [
+                { key: 'keep', label: 'Trocar e manter as séries' },
+                { key: 'clear', label: 'Trocar e começar do zero' },
+              ]
+            : [{ key: 'clear', label: 'Trocar e começar do zero' }],
+        });
+        if (!choice) {
+          replacingNow.current = false;
+          return;
+        }
+        keep = choice === 'keep';
+      }
+      await replaceSessionItemExercise(itemId, exerciseId, keep);
+      toast(`Trocado por ${exerciseOrMissing(map, exerciseId).name}`);
+      withTransition('back', () => {
+        if (window.history.state && window.history.state.idx > 0) navigate(-1);
+        else navigate('/sessao', { replace: true });
+      });
+      return;
+    }
     await replaceWorkoutItemExercise(itemId, exerciseId);
     toast('Exercício substituído');
     withTransition('back', () => {
@@ -105,7 +149,14 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
 
   const createLink =
     mode === 'workout' ? `/exercicios/novo?treino=${workoutId}` : mode === 'session' ? '/exercicios/novo?sessao=1' : '/exercicios/novo';
-  const backTo = mode === 'workout' ? `/treino/${workoutId}` : mode === 'replace' ? `/treino/${workoutId}?editar=1` : mode === 'session' ? '/sessao' : '/treinos';
+  const backTo =
+    mode === 'workout'
+      ? `/treino/${workoutId}`
+      : mode === 'replace'
+        ? `/treino/${workoutId}?editar=1`
+        : mode === 'session' || mode === 'sessionReplace'
+          ? '/sessao'
+          : '/treinos';
 
   // Linhas no estilo de lista (sem cartões): foto redonda, nome e músculo; a ordem aparece ao escolher.
   const rowBody = (e: (typeof list)[number]) => (
@@ -122,7 +173,7 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   );
 
   const row = (e: (typeof list)[number]) => {
-    if (mode === 'replace') {
+    if (isReplace) {
       return (
         <div key={e.id} className="xp-row">
           <button type="button" className="xp-main" onClick={() => replaceWith(e.id)}>
@@ -166,7 +217,7 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
     <main className="screen no-tabs tight picker">
       <TopBar
         left={<BackButton to={backTo} />}
-        title={mode === 'replace' ? 'Substituir exercício' : adding ? 'Adicionar exercício' : 'Exercícios'}
+        title={isReplace ? 'Substituir exercício' : adding ? 'Adicionar exercício' : 'Exercícios'}
         right={
           <Link to={createLink} className="glass circle" aria-label="Criar exercício">
             <Icon name="plus" size={22} stroke={2.4} />
@@ -175,7 +226,7 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
       />
       {current && (
         <p className="small muted" style={{ margin: 0 }}>
-          No lugar de <b style={{ color: 'var(--text)' }}>{current.name}</b>. As séries e a anotação continuam.
+          No lugar de <b style={{ color: 'var(--text)' }}>{current.name}</b>. {mode === 'sessionReplace' ? 'Só muda o treino de hoje; a rotina continua igual.' : 'As séries e a anotação continuam.'}
         </p>
       )}
 

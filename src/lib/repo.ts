@@ -460,6 +460,53 @@ export async function replaceWorkoutItemExercise(itemId: string, exerciseId: str
   await patch('workoutItems', itemId, { exerciseId, sets: plannedSetsFor(log.logType, log.primary), ...cardioFields(log.logType, log.distUnit) });
 }
 
+/** Treino em andamento: as séries feitas podem continuar no exercício novo (mesmo tipo de registro)? */
+export async function sessionSetsKeepable(itemId: string, exerciseId: string): Promise<boolean> {
+  const item = await db.sessionItems.get(itemId);
+  if (!item) return false;
+  const oldType = item.logType ?? (await exerciseLog(item.exerciseId)).logType;
+  return (await exerciseLog(exerciseId)).logType === oldType;
+}
+
+/** Troca o exercício só no treino de hoje: mesmo lugar, mesmas séries planejadas (a rotina não muda).
+    keepDone: as séries já feitas continuam (com a carga e as repetições anotadas). */
+export async function replaceSessionItemExercise(itemId: string, exerciseId: string, keepDone: boolean): Promise<void> {
+  const item = await db.sessionItems.get(itemId);
+  if (!item) return;
+  const oldType = item.logType ?? (await exerciseLog(item.exerciseId)).logType;
+  const log = await exerciseLog(exerciseId);
+  const same = log.logType === oldType;
+  const planned: PlannedSet[] = same
+    ? item.sets.map((s) => ({ type: s.type, reps: s.target ?? '', load: null, secs: s.targetSecs ?? null, dist: s.targetDist ?? null, ...(s.uni ? { uni: true } : {}) }))
+    : plannedSetsFor(log.logType, log.primary);
+  const fresh = await sessionItemFrom(
+    item.sessionId,
+    exerciseId,
+    item.position,
+    planned,
+    item.supersetNext,
+    item.note ?? '',
+    same ? { repMode: item.repMode, restSeconds: item.restSeconds, logType: item.logType, distUnit: item.distUnit, interval: item.interval } : {},
+  );
+  const keep = keepDone && same;
+  const sets: DoneSet[] = fresh.sets.map((s, i) => {
+    const old = same ? item.sets[i] : undefined;
+    const base = old?.extra ? { ...s, extra: true } : s;
+    return keep && old?.done ? { ...base, load: old.load, reps: old.reps, secs: old.secs ?? null, dist: old.dist ?? null, done: true } : base;
+  });
+  await patch('sessionItems', itemId, {
+    exerciseId,
+    unit: keep ? item.unit : fresh.unit,
+    sets,
+    done: keep ? item.done : false,
+    repMode: fresh.repMode,
+    restSeconds: fresh.restSeconds,
+    logType: fresh.logType,
+    distUnit: fresh.distUnit,
+    ...(fresh.interval ? { interval: fresh.interval } : {}),
+  });
+}
+
 export async function toggleSuperset(itemId: string): Promise<void> {
   const item = await db.workoutItems.get(itemId);
   if (item) await patch('workoutItems', itemId, { supersetNext: !item.supersetNext });

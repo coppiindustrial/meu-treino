@@ -196,6 +196,35 @@ export function summarize(items: SessionItem[]): SessionStats {
   return st;
 }
 
+/** Quantas vezes você bateu um recorde de carga: cada exercício conta na mesma unidade,
+    com bilateral e unilateral separados (como no resumo do treino). */
+export async function countRecords(): Promise<number> {
+  const sessions = (await doneSessions()).slice().reverse();
+  const ids = new Set(sessions.map((s) => s.id));
+  const items = await db.sessionItems.filter((i) => !i.deleted && ids.has(i.sessionId)).toArray();
+  const bySession = new Map<string, SessionItem[]>();
+  for (const it of items) {
+    const list = bySession.get(it.sessionId);
+    if (list) list.push(it);
+    else bySession.set(it.sessionId, [it]);
+  }
+  const best = new Map<string, number>();
+  let n = 0;
+  for (const s of sessions) {
+    for (const it of bySession.get(s.id) ?? []) {
+      for (const uni of [false, true]) {
+        const b = bestSet(it.sets, uni);
+        if (b.load === null) continue;
+        const key = `${it.exerciseId}|${it.unit ?? 'kg'}|${uni}`;
+        const prev = best.get(key);
+        if (prev !== undefined && b.load > prev) n++;
+        if (prev === undefined || b.load > prev) best.set(key, b.load);
+      }
+    }
+  }
+  return n;
+}
+
 export interface RecordHit {
   exerciseId: string;
   load: number;

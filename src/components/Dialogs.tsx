@@ -18,6 +18,14 @@ interface PromptOptions {
   inputMode?: 'text' | 'numeric' | 'decimal';
 }
 
+interface ChooseOptions {
+  title: string;
+  message?: string;
+  /** A primeira fica em destaque (azul). */
+  options: { key: string; label: string }[];
+  cancelLabel?: string;
+}
+
 interface ToastOptions {
   /** Botão no aviso (ex.: "Desfazer"). */
   action?: { label: string; onClick: () => void };
@@ -27,6 +35,7 @@ interface ToastOptions {
 interface Dialogs {
   confirm: (opts: ConfirmOptions) => Promise<boolean>;
   prompt: (opts: PromptOptions) => Promise<string | null>;
+  choose: (opts: ChooseOptions) => Promise<string | null>;
   toast: (message: string, opts?: ToastOptions) => void;
 }
 
@@ -41,6 +50,7 @@ export function useDialogs(): Dialogs {
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const [promptState, setPromptState] = useState<PromptOptions | null>(null);
+  const [chooseState, setChooseState] = useState<ChooseOptions | null>(null);
   const [promptValue, setPromptValue] = useState('');
   const [toastMsg, setToastMsg] = useState<{ message: string; action?: ToastOptions['action'] } | null>(null);
   const resolver = useRef<((v: unknown) => void) | null>(null);
@@ -61,6 +71,13 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const choose = useCallback((opts: ChooseOptions) => {
+    setChooseState(opts);
+    return new Promise<string | null>((resolve) => {
+      resolver.current = resolve as (v: unknown) => void;
+    });
+  }, []);
+
   const toast = useCallback((message: string, opts?: ToastOptions) => {
     setToastMsg({ message, action: opts?.action });
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -73,6 +90,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     resolver.current = null;
   };
 
+  const closeChoose = (value: string | null) => {
+    setChooseState(null);
+    resolver.current?.(value);
+    resolver.current = null;
+  };
+
   const closePrompt = (value: string | null) => {
     setPromptState(null);
     resolver.current?.(value);
@@ -80,7 +103,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ confirm, prompt, toast }}>
+    <Ctx.Provider value={{ confirm, prompt, choose, toast }}>
       {children}
       <Sheet open={!!confirmState} onClose={() => closeConfirm(false)} title={confirmState?.title} hideClose center>
         {confirmState?.message && <p className="sheet-message">{confirmState.message}</p>}
@@ -94,6 +117,19 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           </button>
           <button type="button" className="btn big block soft" onClick={() => closeConfirm(false)}>
             {confirmState?.cancelLabel ?? 'Cancelar'}
+          </button>
+        </div>
+      </Sheet>
+      <Sheet open={!!chooseState} onClose={() => closeChoose(null)} title={chooseState?.title} hideClose center>
+        {chooseState?.message && <p className="sheet-message">{chooseState.message}</p>}
+        <div className="stack">
+          {chooseState?.options.map((o, i) => (
+            <button key={o.key} type="button" className={`btn big block ${i === 0 ? 'primary' : 'soft'}`} onClick={() => closeChoose(o.key)}>
+              {o.label}
+            </button>
+          ))}
+          <button type="button" className="btn big block soft" onClick={() => closeChoose(null)}>
+            {chooseState?.cancelLabel ?? 'Cancelar'}
           </button>
         </div>
       </Sheet>

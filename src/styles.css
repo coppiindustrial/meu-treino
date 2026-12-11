@@ -7922,7 +7922,7 @@ html.vt-running .screen.session-live > .topbar {
   border-bottom-color: var(--accent);
 }
 
-/* Letras para escolher: abrem embaixo, uma bolinha depois da outra. */
+/* Letras para escolher: abrem embaixo em leque, saindo de baixo da letra azul e deslizando para o lugar. */
 .wk-letters {
   display: flex;
   justify-content: space-between;
@@ -7963,16 +7963,16 @@ html.vt-running .screen.session-live > .topbar {
 }
 
 .wk-letters.open button {
-  animation: pop 0.45s var(--spring) both;
+  animation: wk-fan 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
 }
 
-.wk-letters.open button:nth-child(2) { animation-delay: 0.03s; }
-.wk-letters.open button:nth-child(3) { animation-delay: 0.06s; }
-.wk-letters.open button:nth-child(4) { animation-delay: 0.09s; }
-.wk-letters.open button:nth-child(5) { animation-delay: 0.12s; }
-.wk-letters.open button:nth-child(6) { animation-delay: 0.15s; }
-.wk-letters.open button:nth-child(7) { animation-delay: 0.18s; }
-.wk-letters.open button:nth-child(8) { animation-delay: 0.21s; }
+@keyframes wk-fan {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--i, 0) * -48px)) scale(0.7);
+  }
+}
 
 /* ------------------------------------------------------------ Ajustes do exercício: duas linhas */
 
@@ -8121,4 +8121,229 @@ html.vt-running .screen.session-live > .topbar {
 
 .rt-add:active {
   opacity: 0.6;
+}
+
+/* ------------------------------------------------------------ Menu do exercício no treino: duas pílulas de vidro */
+
+.ex-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ex-pills.one {
+  grid-template-columns: 1fr;
+}
+
+.ex-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 0.4s var(--spring),
+    border-color 0.2s ease;
+}
+
+.ex-pill:active {
+  transform: scale(0.97);
+}
+
+.ex-pill[aria-expanded='true'] {
+  border-color: rgba(10, 132, 255, 0.6);
+}
+
+.ex-pill .grow {
+  min-width: 0;
+}
+
+.ex-pill small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.ex-pill b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------ Ícone num quadradinho colorido (Perfil e Configurações) */
+
+.ico-tile {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.t-blue { background: rgba(10, 132, 255, 0.18); color: #4ca3ff; }
+.t-green { background: rgba(48, 209, 88, 0.16); color: #30d158; }
+.t-orange { background: rgba(255, 159, 10, 0.16); color: #ff9f0a; }
+.t-purple { background: rgba(191, 90, 242, 0.18); color: #c77dff; }
+.t-pink { background: rgba(255, 55, 95, 0.16); color: #ff6482; }
+.t-gray { background: rgba(255, 255, 255, 0.1); color: #d1d1d6; }
+
+.list-item[aria-expanded='true'] .value {
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------ Perfil: foto e nome lado a lado */
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pf-avatar {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: inherit;
+  font-size: 30px;
+  font-weight: 800;
+  background: linear-gradient(140deg, #2b5c9e, #14305a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 0.4s var(--spring);
+}
+
+.pf-avatar:active {
+  transform: scale(0.95);
+}
+
+.pf-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pf-cam {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2c2c2e;
+  border: 2px solid var(--bg);
+  color: var(--text);
+}
+
+.pf-who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-name {
+  max-width: 100%;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pf-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border-radius: 17px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pf-nums {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+}
+
+.pf-nums b {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.pf-nums span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pf-week {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+}
+
+.pf-week-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #c7c7cc;
+  padding: 0 4px;
+}
+
+.pf-days {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pf-days button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  transition:
+    transform 0.35s var(--spring),
+    background-color 0.2s ease;
+}
+
+.pf-days button.on {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.pf-week-note {
+  font-size: 13px;
+  color: #c7c7cc;
+  padding: 0 4px;
 }

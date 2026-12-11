@@ -220,4 +220,6 @@ export interface Profile extends Synced {
   restSeconds: number;
   /** Corpo usado nos desenhos de músculos e medidas. */
   body?: 'male' | 'female';
+  /** Foto do perfil (pequena, 256 px, em data URL). */
+  photo?: string | null;
 }

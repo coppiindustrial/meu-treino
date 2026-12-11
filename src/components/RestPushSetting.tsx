@@ -11,7 +11,8 @@ const HINT: Partial<Record<PushStatus, string>> = {
 };
 
 /** Linha do Perfil: ligar os avisos de fim do descanso e mandar um aviso de teste. */
-export function RestPushSetting() {
+/** tile: cor do quadradinho do ícone (Configurações). */
+export function RestPushSetting({ tile }: { tile?: string } = {}) {
   const { toast } = useDialogs();
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,9 +57,15 @@ export function RestPushSetting() {
   return (
     <>
       <button type="button" className="list-item" role="switch" aria-checked={on} aria-busy={busy} onClick={toggle}>
-        <Icon name="bell" color="var(--text-2)" />
+        {tile ? (
+          <span className={`ico-tile ${tile}`}>
+            <Icon name="bell" size={17} stroke={1.9} />
+          </span>
+        ) : (
+          <Icon name="bell" color="var(--text-2)" />
+        )}
         <span className="grow col" style={{ gap: 2 }}>
-          <span>Avisar quando o descanso acabar</span>
+          <span>{tile ? 'Avisar no fim do descanso' : 'Avisar quando o descanso acabar'}</span>
           {hint && <span className="tiny muted">{hint}</span>}
         </span>
         <span className="switch" aria-hidden="true" aria-checked={on}>
@@ -67,7 +74,13 @@ export function RestPushSetting() {
       </button>
       {on && (
         <button type="button" className="list-item" onClick={test}>
-          <Icon name="bell" color="var(--text-2)" />
+          {tile ? (
+            <span className={`ico-tile ${tile}`}>
+              <Icon name="bell" size={17} stroke={1.9} />
+            </span>
+          ) : (
+            <Icon name="bell" color="var(--text-2)" />
+          )}
           <span className="grow">Mandar um aviso de teste</span>
         </button>
       )}

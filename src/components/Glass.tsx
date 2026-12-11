@@ -264,11 +264,19 @@ export function PhotoMenu({
   anchor,
   onClose,
   onFile,
+  align = 'center',
+  capture = 'environment',
+  onRemove,
 }: {
   open: boolean;
   anchor: HTMLElement | null;
   onClose: () => void;
   onFile: (file: File) => void;
+  align?: 'right' | 'left' | 'center';
+  /** Câmera de trás (fotos do corpo) ou da frente (foto do perfil). */
+  capture?: 'environment' | 'user';
+  /** Mostra "Remover foto" quando já tem uma. */
+  onRemove?: () => void;
 }) {
   const camera = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLInputElement>(null);
@@ -283,15 +291,16 @@ export function PhotoMenu({
         open={open}
         anchor={anchor}
         onClose={onClose}
-        align="center"
+        align={align}
         width={280}
         label="Foto"
         options={[
           { key: 'cam', icon: 'camera', label: 'Tirar foto', onSelect: () => camera.current?.click() },
           { key: 'lib', icon: 'image', label: 'Escolher da fototeca', onSelect: () => library.current?.click() },
+          ...(onRemove ? [{ key: 'del', icon: 'x' as const, label: 'Remover foto', onSelect: onRemove }] : []),
         ]}
       />
-      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={take} />
+      <input ref={camera} type="file" accept="image/*" capture={capture} hidden onChange={take} />
       <input ref={library} type="file" accept="image/*" hidden onChange={take} />
     </>
   );

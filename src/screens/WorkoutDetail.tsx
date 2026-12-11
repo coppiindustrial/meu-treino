@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ActionMenu, MenuGroup, MenuItem } from '../components/ActionMenu';
 import { useDialogs } from '../components/Dialogs';
@@ -335,8 +335,8 @@ export function WorkoutDetail() {
             />
           </div>
           <div className={`wk-letters ${lettersOpen ? 'open' : ''}`} aria-hidden={!lettersOpen}>
-            {letterChoices.map((l) => (
-              <button key={l} type="button" className={l === shownLetter ? 'on' : ''} tabIndex={lettersOpen ? 0 : -1} aria-pressed={l === shownLetter} onClick={() => pickLetter(l)}>
+            {letterChoices.map((l, i) => (
+              <button key={l} type="button" style={{ '--i': i } as CSSProperties} className={l === shownLetter ? 'on' : ''} tabIndex={lettersOpen ? 0 : -1} aria-pressed={l === shownLetter} onClick={() => pickLetter(l)}>
                 {l}
               </button>
             ))}

@@ -134,6 +134,7 @@ function Shell() {
         <Route path="/exercicio/:exerciseId" element={<ExerciseDetail />} />
         <Route path="/sessao" element={<ActiveSession />} />
         <Route path="/sessao/adicionar" element={<ExercisePicker mode="session" />} />
+        <Route path="/sessao/substituir/:itemId" element={<ExercisePicker mode="sessionReplace" />} />
         <Route path="/sessao/item/:itemId" element={<Navigate to="/sessao" replace />} />
         <Route path="/sessao/:sessionId/resumo" element={<Summary />} />
         <Route path="/calendario" element={<Calendar />} />

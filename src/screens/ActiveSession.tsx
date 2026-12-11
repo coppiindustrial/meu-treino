@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
 import { MenuGroup, MenuItem } from '../components/ActionMenu';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
 import { cardioElapsed, useCardio, useCardioNow } from '../components/CardioTimer';
@@ -14,9 +14,9 @@ import { IntervalConfigButtons, TirosRunner } from '../components/Intervals';
 import { RestSheet, SetRow, SetTypeSheet, UniChip } from '../components/SetRow';
 import { ReorderHint, ReorderList, type ReorderEntry } from '../components/ReorderScreen';
 import { SwipeRow } from '../components/SwipeRow';
-import { LogTypePicker } from '../components/LogTypePicker';
+import { GlassMenu } from '../components/Glass';
 import { Sheet, useSheetDismiss } from '../components/Sheet';
-import { formatDuration, isCardio, logTypeName } from '../lib/cardio';
+import { formatDuration, isCardio, LOG_TYPES, logTypeName } from '../lib/cardio';
 import { db } from '../lib/db';
 import { UNITS, setLabels } from '../lib/equipment';
 import { exerciseOrMissing, useExercises } from '../lib/exercises';
@@ -42,7 +42,9 @@ import {
   updateSet,
 } from '../lib/repo';
 import { summarize } from '../lib/stats';
-import type { DoneSet, SessionItem } from '../lib/types';
+import type { DoneSet, LogType, SessionItem } from '../lib/types';
+
+const LOG_ICONS: Record<LogType, IconName> = { carga: 'dumbbell', tempo: 'timer', tempo_km: 'flag', tiros: 'flame' };
 import { groupSupersets, restText } from '../lib/workout';
 
 function elapsedText(seconds: number): string {
@@ -63,6 +65,8 @@ export function ActiveSession() {
   const [typeMenu, setTypeMenu] = useState<{ itemId: string; index: number } | null>(null);
   const [restFor, setRestFor] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // Menu de vidro dentro da janela do exercício (tipo de registro ou unidade) e a pílula de onde ele nasce.
+  const [exMenu, setExMenu] = useState<{ kind: 'type' | 'unit'; el: HTMLElement } | null>(null);
   const [reorderOpen, setReorderOpen] = useState(false);
   // Anotação aberta pelo botão Nota (com texto, ela aparece sempre).
   const [noteFor, setNoteFor] = useState<string | null>(null);
@@ -374,31 +378,87 @@ export function ActiveSession() {
       <Sheet open={!!menuItem} onClose={() => setMenuFor(null)} title={menuItem ? exerciseOrMissing(map, menuItem.exerciseId).name : undefined}>
         {menuItem && (
           <>
-            <LogTypePicker
-              value={menuItem.logType ?? exerciseOrMissing(map, menuItem.exerciseId).logType}
-              distUnit={menuItem.distUnit ?? exerciseOrMissing(map, menuItem.exerciseId).distUnit}
-              onType={(t) => setItemLogType('sessionItems', menuItem.id, menuItem.exerciseId, t)}
-              onDistUnit={(u) => setItemDistUnit('sessionItems', menuItem.id, menuItem.exerciseId, u)}
-            />
-            {!isCardio(menuItem.logType ?? exerciseOrMissing(map, menuItem.exerciseId).logType) && (
-            <div className="field">
-              <span className="label">Anotar a carga em</span>
-              <div className="seg">
-                {UNITS.map((u) => (
-                  <button
-                    type="button"
-                    key={u.id}
-                    className={menuItem.unit === u.id ? 'on' : ''}
-                    aria-pressed={menuItem.unit === u.id}
-                    onClick={() => setSessionItemUnit(menuItem.id, menuItem.exerciseId, u.id)}
-                  >
-                    {u.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-            )}
+            {(() => {
+              const logType = menuItem.logType ?? exerciseOrMissing(map, menuItem.exerciseId).logType;
+              const distUnit = menuItem.distUnit ?? exerciseOrMissing(map, menuItem.exerciseId).distUnit;
+              const cardio = isCardio(logType);
+              return (
+                <>
+                  {/* Duas pílulas de vidro; cada uma abre um menu de vidro saindo dela. */}
+                  <div className={`ex-pills ${logType === 'tempo' ? 'one' : ''}`}>
+                    <button
+                      type="button"
+                      className="ex-pill"
+                      aria-expanded={exMenu?.kind === 'type'}
+                      onClick={(e) => setExMenu({ kind: 'type', el: e.currentTarget })}
+                    >
+                      <span className="grow">
+                        <small>Registro</small>
+                        <b>{logTypeName(logType)}</b>
+                      </span>
+                      <Icon name="down" size={16} stroke={2.2} color="var(--muted)" />
+                    </button>
+                    {logType !== 'tempo' && (
+                      <button
+                        type="button"
+                        className="ex-pill"
+                        aria-expanded={exMenu?.kind === 'unit'}
+                        onClick={(e) => setExMenu({ kind: 'unit', el: e.currentTarget })}
+                      >
+                        <span className="grow">
+                          <small>{cardio ? 'Distância em' : 'Carga em'}</small>
+                          <b>{cardio ? (distUnit === 'm' ? 'Metros' : 'Quilômetros') : UNITS.find((u) => u.id === menuItem.unit)?.name}</b>
+                        </span>
+                        <Icon name="down" size={16} stroke={2.2} color="var(--muted)" />
+                      </button>
+                    )}
+                  </div>
+                  <GlassMenu
+                    open={exMenu?.kind === 'type'}
+                    anchor={exMenu?.el ?? null}
+                    onClose={() => setExMenu(null)}
+                    align="left"
+                    width={300}
+                    label="Tipo de registro"
+                    options={LOG_TYPES.map((t) => ({
+                      key: t.id,
+                      label: t.name,
+                      sub: t.desc,
+                      icon: LOG_ICONS[t.id],
+                      checked: logType === t.id,
+                      onSelect: () => {
+                        if (t.id !== logType) void setItemLogType('sessionItems', menuItem.id, menuItem.exerciseId, t.id);
+                      },
+                    }))}
+                  />
+                  <GlassMenu
+                    open={exMenu?.kind === 'unit'}
+                    anchor={exMenu?.el ?? null}
+                    onClose={() => setExMenu(null)}
+                    align="right"
+                    width={260}
+                    label={cardio ? 'Distância em' : 'Carga em'}
+                    options={
+                      cardio
+                        ? (['km', 'm'] as const).map((u) => ({
+                            key: u,
+                            label: u === 'km' ? 'Quilômetros' : 'Metros',
+                            checked: distUnit === u,
+                            onSelect: () => void setItemDistUnit('sessionItems', menuItem.id, menuItem.exerciseId, u),
+                          }))
+                        : UNITS.map((u) => ({
+                            key: u.id,
+                            label: u.name,
+                            checked: menuItem.unit === u.id,
+                            onSelect: () => void setSessionItemUnit(menuItem.id, menuItem.exerciseId, u.id),
+                          }))
+                    }
+                  />
+                </>
+              );
+            })()}
             <MenuGroup>
+              <MenuItem icon="swap" label="Substituir exercício" to={`/sessao/substituir/${menuItem.id}`} onClick={() => setMenuFor(null)} />
               <MenuItem icon="chart" label="Ver exercício e progresso" to={`/exercicio/${menuItem.exerciseId}`} onClick={() => setMenuFor(null)} />
               {items.length > 1 && (
                 <MenuItem
