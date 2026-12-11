@@ -341,7 +341,6 @@ export function WorkoutDetail() {
               </button>
             ))}
           </div>
-          <p className="wk-edit-hint">Toque na letra para trocar.</p>
         </div>
       )}
 

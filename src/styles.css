@@ -7925,7 +7925,8 @@ html.vt-running .screen.session-live > .topbar {
 /* Letras para escolher: abrem embaixo, uma bolinha depois da outra. */
 .wk-letters {
   display: flex;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
   max-height: 0;
   margin-top: 0;
   overflow: hidden;
@@ -7972,12 +7973,6 @@ html.vt-running .screen.session-live > .topbar {
 .wk-letters.open button:nth-child(6) { animation-delay: 0.15s; }
 .wk-letters.open button:nth-child(7) { animation-delay: 0.18s; }
 .wk-letters.open button:nth-child(8) { animation-delay: 0.21s; }
-
-.wk-edit-hint {
-  margin: 8px 0 0 58px;
-  color: var(--muted);
-  font-size: 13px;
-}
 
 /* ------------------------------------------------------------ Ajustes do exercício: duas linhas */
 
