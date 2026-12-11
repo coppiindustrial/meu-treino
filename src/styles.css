@@ -8181,7 +8181,7 @@ html.vt-running .screen.session-live > .topbar {
   text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------ Ícone num quadradinho colorido (Perfil e Configurações) */
+/* ------------------------------------------------------------ Ícone num quadradinho (Perfil e Configurações) */
 
 .ico-tile {
   width: 30px;
@@ -8192,12 +8192,16 @@ html.vt-running .screen.session-live > .topbar {
   border-radius: 8px;
 }
 
-.t-blue { background: rgba(10, 132, 255, 0.18); color: #4ca3ff; }
-.t-green { background: rgba(48, 209, 88, 0.16); color: #30d158; }
-.t-orange { background: rgba(255, 159, 10, 0.16); color: #ff9f0a; }
-.t-purple { background: rgba(191, 90, 242, 0.18); color: #c77dff; }
-.t-pink { background: rgba(255, 55, 95, 0.16); color: #ff6482; }
-.t-gray { background: rgba(255, 255, 255, 0.1); color: #d1d1d6; }
+/* Todos em cinza (escolha do mockup "sem cor"); os nomes de cor ficam para dar para voltar ao colorido. */
+.t-blue,
+.t-green,
+.t-orange,
+.t-purple,
+.t-pink,
+.t-gray {
+  background: rgba(255, 255, 255, 0.1);
+  color: #d1d1d6;
+}
 
 .list-item[aria-expanded='true'] .value {
   color: var(--accent);
