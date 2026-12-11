@@ -41,6 +41,7 @@ const PATHS: Record<string, ReactNode> = {
   ruler: <path d="M3 15.5 15.5 3 21 8.5 8.5 21zM7 12l2 2M10 9l2 2M13 6l2 2" />,
   next: <path d="M9 6l6 6-6 6" />,
   down: <path d="M6 9l6 6 6-6" />,
+  updown: <path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" />,
   up: <path d="M6 15l6-6 6 6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   note: (

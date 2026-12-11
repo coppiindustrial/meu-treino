@@ -8351,3 +8351,63 @@ html.vt-running .screen.session-live > .topbar {
   color: #c7c7cc;
   padding: 0 4px;
 }
+
+/* ------------------------------------------------------------ Adicionar ou editar um dia: trocar exercício */
+
+.done-ex-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.done-ex-main:active,
+.done-ex-main[aria-expanded='true'] {
+  opacity: 0.6;
+}
+
+.done-ex-swapped {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+/* Lista de exercícios por cima da tela, entrando da direita como uma tela nova. */
+.pick-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow-y: auto;
+  background: var(--bg);
+  animation: pick-layer-in 0.38s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.pick-layer.out {
+  animation: pick-layer-out 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes pick-layer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pick-layer-out {
+  to {
+    transform: translateX(100%);
+  }
+}

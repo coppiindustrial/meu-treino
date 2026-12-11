@@ -21,15 +21,23 @@ import {
 } from '../lib/repo';
 import type { EquipmentId, MuscleId } from '../lib/types';
 
-type Mode = 'browse' | 'workout' | 'session' | 'replace' | 'sessionReplace';
+type Mode = 'browse' | 'workout' | 'session' | 'replace' | 'sessionReplace' | 'pick';
 
-export function ExercisePicker({ mode }: { mode: Mode }) {
+/** Modo "pick": abre por cima de outra tela (sem trocar de página) e devolve o exercício escolhido. */
+export interface PickReplace {
+  currentId: string;
+  note: string;
+  onPick: (exerciseId: string) => void;
+  onClose: () => void;
+}
+
+export function ExercisePicker({ mode, pick }: { mode: Mode; pick?: PickReplace }) {
   const { workoutId = '', itemId = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const go = useSlideNavigate();
   const { toast, choose } = useDialogs();
-  const isReplace = mode === 'replace' || mode === 'sessionReplace';
+  const isReplace = mode === 'replace' || mode === 'sessionReplace' || mode === 'pick';
   const { list, map } = useExercises();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleId | null>(null);
@@ -39,10 +47,12 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   const [selected, setSelected] = useState<string[]>([]);
 
   // Substituir: o exercício que vai sair (a lista começa pelos do mesmo músculo).
-  const replacing = useLiveQuery<{ exerciseId: string } | undefined>(
+  const replacingDb = useLiveQuery<{ exerciseId: string } | undefined>(
     () => (!itemId ? undefined : mode === 'replace' ? db.workoutItems.get(itemId) : mode === 'sessionReplace' ? db.sessionItems.get(itemId) : undefined),
     [mode, itemId],
   );
+  const pickId = pick?.currentId;
+  const replacing = useMemo(() => (pickId ? { exerciseId: pickId } : replacingDb), [pickId, replacingDb]);
   const current = replacing ? exerciseOrMissing(map, replacing.exerciseId) : null;
   const presetDone = useRef(false);
   useEffect(() => {
@@ -88,6 +98,10 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   const replaceWith = async (exerciseId: string) => {
     if (replacingNow.current) return;
     replacingNow.current = true;
+    if (mode === 'pick') {
+      pick?.onPick(exerciseId);
+      return;
+    }
     if (mode === 'sessionReplace') {
       const item = await db.sessionItems.get(itemId);
       const done = item?.sets.filter((s) => s.done).length ?? 0;
@@ -216,17 +230,27 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
   return (
     <main className="screen no-tabs tight picker">
       <TopBar
-        left={<BackButton to={backTo} />}
+        left={
+          pick ? (
+            <button type="button" className="glass circle" aria-label="Voltar" onClick={pick.onClose}>
+              <Icon name="arrowLeft" size={22} />
+            </button>
+          ) : (
+            <BackButton to={backTo} />
+          )
+        }
         title={isReplace ? 'Substituir exercício' : adding ? 'Adicionar exercício' : 'Exercícios'}
         right={
-          <Link to={createLink} className="glass circle" aria-label="Criar exercício">
-            <Icon name="plus" size={22} stroke={2.4} />
-          </Link>
+          pick ? undefined : (
+            <Link to={createLink} className="glass circle" aria-label="Criar exercício">
+              <Icon name="plus" size={22} stroke={2.4} />
+            </Link>
+          )
         }
       />
       {current && (
         <p className="small muted" style={{ margin: 0 }}>
-          No lugar de <b style={{ color: 'var(--text)' }}>{current.name}</b>. {mode === 'sessionReplace' ? 'Só muda o treino de hoje; a rotina continua igual.' : 'As séries e a anotação continuam.'}
+          No lugar de <b style={{ color: 'var(--text)' }}>{current.name}</b>. {pick ? pick.note : mode === 'sessionReplace' ? 'Só muda o treino de hoje; a rotina continua igual.' : 'As séries e a anotação continuam.'}
         </p>
       )}
 
@@ -266,10 +290,14 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
       {filtered.length === 0 ? (
         <div className="empty">
           <span className="title">Nada encontrado</span>
-          <span className="small">Não achou? Crie o seu com foto ou link do YouTube.</span>
-          <Link to={createLink} className="btn primary">
-            Criar exercício
-          </Link>
+          {!pick && (
+            <>
+              <span className="small">Não achou? Crie o seu com foto ou link do YouTube.</span>
+              <Link to={createLink} className="btn primary">
+                Criar exercício
+              </Link>
+            </>
+          )}
         </div>
       ) : (
         <section className="xp-list">
@@ -278,7 +306,7 @@ export function ExercisePicker({ mode }: { mode: Mode }) {
         </section>
       )}
 
-      {filtered.length > 0 && (
+      {filtered.length > 0 && !pick && (
         <div className="notice">
           <div className="col grow">
             <span style={{ fontWeight: 700 }}>Não achou o exercício?</span>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
-import { DatePopover } from '../components/Glass';
+import { DatePopover, GlassMenu } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { BackButton, LoadingScreen, TopBar } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
@@ -14,10 +14,12 @@ import { db } from '../lib/db';
 import { exerciseOrMissing, useExercises, type ExerciseView } from '../lib/exercises';
 import { combineDateTime, dayMonth, duration, longDate, num, parseNum, timeHM, todayISO } from '../lib/format';
 import { useStatusBarColor } from '../lib/hooks';
+import { ExercisePicker } from './ExercisePicker';
 import {
   createManualSession,
   deleteSession,
   itemsOf,
+  replaceSessionItemExercise,
   sessionItemsOf,
   updateSession,
   updateSessionItem,
@@ -46,6 +48,8 @@ interface Row {
   summary: string;
   /** Séries como estão (planejadas, ou as do treino ao editar). */
   base: DoneSet[] | PlannedSet[];
+  /** Exercício original (do treino ou do dia salvo), para desfazer a troca. */
+  origId: string;
 }
 
 const textOf = (n: number | null | undefined) => (n === null || n === undefined ? '' : num(n, 2));
@@ -118,6 +122,12 @@ export function DayEdit() {
   const [loaded, setLoaded] = useState(false);
   // Linha da data, de onde nasce o calendário de vidro (null = fechado).
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null);
+  // Exercícios trocados só neste dia (linha → exercício novo); vale ao salvar.
+  const [swaps, setSwaps] = useState<Record<string, string>>({});
+  const [exMenu, setExMenu] = useState<{ key: string; el: HTMLElement } | null>(null);
+  // Lista de exercícios por cima da tela (sem sair dela e perder o que já foi preenchido).
+  const [swapFor, setSwapFor] = useState<string | null>(null);
+  const [layerOut, setLayerOut] = useState(false);
   // A barra do relógio fica cinza, emendada no topo.
   useStatusBarColor(HEAD_GRAY, true);
 
@@ -147,6 +157,7 @@ export function DayEdit() {
     if (!isNew || !plannedItems) return;
     setDone(Object.fromEntries(plannedItems.map((i) => [i.exerciseId, true])));
     setDrafts({});
+    setSwaps({});
     setOpenKey(null);
   }, [isNew, plannedItems]);
 
@@ -177,12 +188,19 @@ export function DayEdit() {
 
   const rows: Row[] = isNew
     ? (plannedItems ?? []).map((i) => {
-        const ex = exerciseOrMissing(map, i.exerciseId);
-        return { key: i.exerciseId, ex, unit: ex.unit, summary: isCardio(ex.logType) ? cardioSummary(i.sets) : plannedSummary(i.sets), base: i.sets };
+        const ex = exerciseOrMissing(map, swaps[i.exerciseId] ?? i.exerciseId);
+        return { key: i.exerciseId, ex, unit: ex.unit, summary: isCardio(ex.logType) ? cardioSummary(i.sets) : plannedSummary(i.sets), base: i.sets, origId: i.exerciseId };
       })
     : data.items.map((i) => {
-        const ex = exerciseOrMissing(map, i.exerciseId);
-        return { key: i.id, ex, unit: i.unit, summary: isCardio(ex.logType) ? cardioSummary(i.sets) : doneSummary(i.sets, i.unit), base: i.sets };
+        const ex = exerciseOrMissing(map, swaps[i.id] ?? i.exerciseId);
+        return {
+          key: i.id,
+          ex,
+          unit: swaps[i.id] ? ex.unit : i.unit,
+          summary: isCardio(ex.logType) ? cardioSummary(i.sets) : doneSummary(i.sets, i.unit),
+          base: i.sets,
+          origId: i.exerciseId,
+        };
       });
   const doneCount = rows.filter((r) => done[r.key]).length;
   const allDone = rows.length > 0 && doneCount === rows.length;
@@ -212,6 +230,32 @@ export function DayEdit() {
     setDrafts((all) => ({ ...all, [r.key]: next }));
     if (load !== null || reps !== null) setDone((d) => ({ ...d, [r.key]: true }));
   };
+  /** Troca o exercício da linha (só neste dia). Se o novo anota de outro jeito, as séries anotadas saem. */
+  const swapRow = (r: Row, exerciseId: string) => {
+    const next = exerciseOrMissing(map, exerciseId);
+    setSwaps((all) => {
+      const copy = { ...all };
+      if (exerciseId === r.origId) delete copy[r.key];
+      else copy[r.key] = exerciseId;
+      return copy;
+    });
+    if (next.logType !== r.ex.logType) {
+      setDrafts((all) => {
+        const copy = { ...all };
+        delete copy[r.key];
+        return copy;
+      });
+      if (openKey === r.key) setOpenKey(null);
+    }
+    toast(exerciseId === r.origId ? `Voltou para ${next.name}` : `Trocado por ${next.name}`);
+  };
+  const closeLayer = () => {
+    setLayerOut(true);
+    setTimeout(() => {
+      setSwapFor(null);
+      setLayerOut(false);
+    }, 280);
+  };
   const typedOf = (r: Row): ManualSet[] => draftFor(r).map((d) => ({ load: parseNum(d.load), reps: parseNum(d.reps) }));
 
   const save = async () => {
@@ -235,6 +279,7 @@ export function DayEdit() {
         note: note.trim(),
         doneExerciseIds: doneIds,
         setsByExercise,
+        swaps,
       });
       toast('Treino adicionado');
       go(-1);
@@ -248,8 +293,14 @@ export function DayEdit() {
       endedAt: endMs,
       note: note.trim(),
     });
-    for (const it of data.items) {
-      const r = rows.find((x) => x.key === it.id)!;
+    for (const orig of data.items) {
+      const r = rows.find((x) => x.key === orig.id)!;
+      // Trocado: grava o exercício novo (mantendo as séries feitas quando anota do mesmo jeito) e segue com ele.
+      let it = orig;
+      if (swaps[orig.id] && swaps[orig.id] !== orig.exerciseId) {
+        await replaceSessionItemExercise(orig.id, swaps[orig.id], true);
+        it = (await db.sessionItems.get(orig.id)) ?? orig;
+      }
       const wasDone = it.done || it.sets.some((x) => x.done);
       const changes: { done?: boolean; sets?: DoneSet[] } = {};
       if (drafts[it.id]) {
@@ -379,13 +430,25 @@ export function DayEdit() {
               return (
                 <div key={r.key} className="done-ex">
                   <div className="done-ex-row">
-                    <span className="done-ex-thumb">
-                      <ExerciseThumb exercise={r.ex} />
-                    </span>
-                    <span className="col grow done-ex-text">
-                      <span className="ellipsis done-ex-name">{r.ex.name}</span>
-                      {r.summary && <span className="done-ex-sub">{r.summary}</span>}
-                    </span>
+                    {/* Tocar no exercício abre o menu de vidro com "Substituir exercício". */}
+                    <button
+                      type="button"
+                      className="done-ex-main"
+                      aria-expanded={exMenu?.key === r.key}
+                      aria-label={`Opções de ${r.ex.name}`}
+                      onClick={(e) => setExMenu({ key: r.key, el: e.currentTarget })}
+                    >
+                      <span className="done-ex-thumb">
+                        <ExerciseThumb exercise={r.ex} />
+                      </span>
+                      <span className="col grow done-ex-text">
+                        <span className="ellipsis done-ex-name">{r.ex.name}</span>
+                        <span className="done-ex-sub">
+                          {r.ex.id !== r.origId && <span className="done-ex-swapped">Trocado</span>}
+                          {r.summary}
+                        </span>
+                      </span>
+                    </button>
                     {cardio ? (
                       <span className="done-ex-gap" />
                     ) : (
@@ -451,7 +514,9 @@ export function DayEdit() {
             })}
           </div>
           <span className="tiny muted day-hint">
-            {isNew ? 'Toque na setinha para anotar as cargas. É opcional: só entram as séries que você preencher.' : 'Séries vazias ficam como não feitas.'}
+            {isNew
+              ? 'Toque no exercício para trocar e na setinha para anotar as cargas (opcional: só entram as séries que você preencher).'
+              : 'Toque no exercício para trocar. Séries vazias ficam como não feitas.'}
           </span>
         </section>
       )}
@@ -466,6 +531,48 @@ export function DayEdit() {
           Apagar este treino
         </button>
       )}
+
+      {(() => {
+        const r = rows.find((x) => x.key === exMenu?.key);
+        const swapped = r && r.ex.id !== r.origId;
+        return (
+          <GlassMenu
+            open={!!exMenu && !!r}
+            anchor={exMenu?.el ?? null}
+            onClose={() => setExMenu(null)}
+            align="left"
+            width={290}
+            label={r?.ex.name}
+            options={[
+              { key: 'swap', icon: 'swap', label: 'Substituir exercício', sub: 'Só neste dia', onSelect: () => r && setSwapFor(r.key) },
+              ...(swapped
+                ? [{ key: 'undo', icon: 'back' as const, label: `Voltar para ${exerciseOrMissing(map, r.origId).name}`, onSelect: () => swapRow(r, r.origId) }]
+                : []),
+            ]}
+          />
+        );
+      })()}
+      {swapFor &&
+        (() => {
+          const r = rows.find((x) => x.key === swapFor);
+          if (!r) return null;
+          return (
+            <div className={`pick-layer ${layerOut ? 'out' : ''}`}>
+              <ExercisePicker
+                mode="pick"
+                pick={{
+                  currentId: r.ex.id,
+                  note: 'Só muda este dia; a rotina continua igual.',
+                  onPick: (id) => {
+                    swapRow(r, id);
+                    closeLayer();
+                  },
+                  onClose: closeLayer,
+                }}
+              />
+            </div>
+          );
+        })()}
 
       <Sheet open={pickerOpen} onClose={() => setPickerOpen(false)} title="Qual treino você fez?">
         {/* Cada rotina num cartão: a do treino escolhido (ou a ativa) vem aberta, as outras abrem deslizando no chevron. */}

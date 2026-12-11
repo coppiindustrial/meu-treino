@@ -943,6 +943,8 @@ export async function createManualSession(input: {
   doneExerciseIds: string[];
   /** Cargas e repetições anotadas por exercício (opcional). Só as séries preenchidas contam como feitas. */
   setsByExercise?: Record<string, ManualSet[]>;
+  /** Exercícios trocados só neste dia: exercício do treino → exercício feito no lugar. */
+  swaps?: Record<string, string>;
 }): Promise<string> {
   const id = newId();
   let programId: string | null = null;
@@ -952,16 +954,24 @@ export async function createManualSession(input: {
     programId = w?.programId ?? null;
     const wItems = await itemsOf(input.workoutId);
     for (const [i, wi] of wItems.entries()) {
-      const unit = await exerciseUnit(wi.exerciseId);
+      // Trocado: o exercício novo, com as séries do treino se anota do mesmo jeito (senão, as séries padrão dele).
+      const exerciseId = input.swaps?.[wi.exerciseId] ?? wi.exerciseId;
+      let planned = wi.sets;
+      if (exerciseId !== wi.exerciseId) {
+        const oldType = wi.logType ?? (await exerciseLog(wi.exerciseId)).logType;
+        const log = await exerciseLog(exerciseId);
+        if (log.logType !== oldType) planned = plannedSetsFor(log.logType, log.primary);
+      }
+      const unit = await exerciseUnit(exerciseId);
       items.push({
         id: newId(),
         sessionId: id,
-        exerciseId: wi.exerciseId,
+        exerciseId,
         position: i,
         supersetNext: wi.supersetNext,
         unit,
         done: input.doneExerciseIds.includes(wi.exerciseId),
-        sets: manualSets(wi.sets, input.setsByExercise?.[wi.exerciseId]),
+        sets: manualSets(planned, input.setsByExercise?.[wi.exerciseId]),
         note: '',
         updatedAt: Date.now(),
       });

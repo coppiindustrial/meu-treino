@@ -8,7 +8,7 @@ import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Lay
 import { ExerciseThumb } from '../components/Media';
 import { MuscleBadge } from '../components/MuscleBadge';
 import { IntervalConfigButtons } from '../components/Intervals';
-import { LogTypePicker } from '../components/LogTypePicker';
+import { LogPills } from '../components/LogPills';
 import { PlannedSetRow, RepModeSheet, RestSheet, SetTypeSheet, UniChip } from '../components/SetRow';
 import { SwipeRow } from '../components/SwipeRow';
 import { LongPressSort } from '../components/LongPressSort';
@@ -630,8 +630,8 @@ function ItemMenuSheet({
   const distUnit = item.distUnit ?? ex.distUnit;
   return (
     <Sheet open={open} onClose={onClose} title={ex.name}>
-      <LogTypePicker
-        value={logType}
+      <LogPills
+        logType={logType}
         distUnit={distUnit}
         onType={async (t) => {
           await setItemLogType('workoutItems', item.id, item.exerciseId, t);
@@ -643,8 +643,8 @@ function ItemMenuSheet({
         onDistUnit={(u) => setItemDistUnit('workoutItems', item.id, item.exerciseId, u)}
       />
       <MenuGroup>
-        {total > 1 && <MenuItem icon="sort" label="Reordenar exercícios" to={`/treino/${workout.id}/reordenar`} />}
         <MenuItem icon="swap" label="Substituir exercício" to={`/treino/${workout.id}/substituir/${item.id}`} />
+        {total > 1 && <MenuItem icon="sort" label="Reordenar exercícios" to={`/treino/${workout.id}/reordenar`} />}
         {index < total - 1 && (
           <MenuItem
             icon="link"
