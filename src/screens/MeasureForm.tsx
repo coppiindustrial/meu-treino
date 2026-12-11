@@ -208,7 +208,7 @@ export function MeasureForm() {
         <span className="label">Foto de progresso</span>
         {photo ? (
           <div style={{ position: 'relative' }}>
-            <img src={photo} alt="Foto de progresso" style={{ width: '100%', borderRadius: 14 }} />
+            <img src={photo} alt="Foto de progresso" style={{ width: '100%', borderRadius: 12 }} />
             <button type="button" className="btn small soft" style={{ position: 'absolute', top: 8, right: 8 }} onClick={() => setPhoto(null)}>
               Remover
             </button>

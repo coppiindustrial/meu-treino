@@ -5,8 +5,8 @@
   --raised: #262628;
   --raised-2: #333336;
   --sheet: #0e0e10;
-  --sheet-fill: #1c1c1e;
-  --sheet-fill-2: #2c2c2e;
+  --sheet-fill: #161618;
+  --sheet-fill-2: #262628;
   --border: #262629;
   --border-2: #3a3a3c;
   --border-3: #48484a;
@@ -428,7 +428,7 @@ p {
 .card {
   background: var(--card);
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 16px;
 }
 
@@ -436,13 +436,14 @@ p {
   border-color: transparent;
 }
 
+/* Rotina ativa: borda suave, a mesma das outras rotinas. */
 .card.accent {
-  border-color: var(--border-3);
+  border-color: var(--border-2);
 }
 
 .tile {
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -464,7 +465,7 @@ p {
   gap: 12px;
   padding: 10px 12px;
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--text);
   border: 1px solid transparent;
   width: 100%;
@@ -491,7 +492,7 @@ p {
   display: flex;
   flex-direction: column;
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -550,7 +551,7 @@ p {
   width: 58px;
   height: 58px;
   min-width: 58px;
-  border-radius: 16px;
+  border-radius: 12px;
   font-size: 26px;
 }
 
@@ -660,7 +661,7 @@ p {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
@@ -699,7 +700,7 @@ p {
   padding: 0 14px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--muted);
 }
 
@@ -720,7 +721,7 @@ p {
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -991,7 +992,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   align-items: center;
   gap: 12px;
   padding: 10px 12px 10px 14px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
@@ -1206,7 +1207,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   gap: 10px;
   min-height: 64px;
   padding: 0 10px 0 8px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 2px solid transparent;
   background: var(--card);
   color: var(--text);
@@ -1273,7 +1274,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--card);
   border: 1px solid var(--border);
 }
@@ -1302,7 +1303,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  border-radius: 18px;
+  border-radius: 12px;
   border: 1px solid var(--orange-border);
   background: var(--superset-bg);
 }
@@ -1568,7 +1569,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
 
 .media {
   position: relative;
-  border-radius: 18px;
+  border-radius: 12px;
   overflow: hidden;
   background: #fff;
   border: 1px solid var(--border);
@@ -1819,7 +1820,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   text-align: center;
   gap: 10px;
   padding: 28px 16px;
-  border-radius: 18px;
+  border-radius: 12px;
   border: 1px solid #2c2c2e;
   color: var(--text-2);
 }
@@ -1834,7 +1835,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   display: flex;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--card);
   border: 1px solid var(--border);
 }
@@ -1940,7 +1941,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   font-weight: 700;
   font-size: 14px;
   padding: 10px 16px;
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   animation: fade 0.15s ease-out;
   max-width: calc(100% - 32px);
@@ -1989,7 +1990,7 @@ button.switch[aria-checked='true']:active:not(:disabled) span {
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #000;
 }
 
@@ -2931,7 +2932,7 @@ body:has(.session-strip) .rest-bar {
 
 .menu-group {
   background: var(--sheet-fill);
-  border-radius: 18px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -2971,7 +2972,6 @@ body:has(.session-strip) .rest-bar {
   justify-content: center;
 }
 
-/* O fio entre as opções começa no texto, não embaixo do ícone. */
 .menu-text {
   flex: 1;
   min-width: 0;
@@ -2983,8 +2983,9 @@ body:has(.session-strip) .rest-bar {
   padding: 10px 0;
 }
 
-.menu-item + .menu-item .menu-text {
-  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+/* Fio entre as opções de ponta a ponta (sombra por dentro: não muda a altura). */
+.menu-item + .menu-item {
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
 }
 
 .menu-sub {
@@ -3007,7 +3008,7 @@ body:has(.session-strip) .rest-bar {
 
 .folder {
   background: var(--card);
-  border-radius: 18px;
+  border-radius: 12px;
   padding: 2px 10px 10px;
 }
 
@@ -3095,7 +3096,7 @@ body:has(.session-strip) .rest-bar {
   width: 100%;
   height: 38px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 9px;
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;
@@ -3548,7 +3549,7 @@ body:has(.session-strip) .rest-bar {
   align-items: center;
   justify-content: space-between;
   background: var(--raised);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 10px 12px;
 }
 
@@ -3557,7 +3558,7 @@ body:has(.session-strip) .rest-bar {
 }
 
 .tiros-panel {
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 16px;
   text-align: center;
   background: #0f1a12;
@@ -3666,7 +3667,7 @@ body:has(.session-strip) .rest-bar {
 .ex-chip.metric {
   height: 28px;
   padding: 0 11px;
-  border-radius: 14px;
+  border-radius: 12px;
   font-size: 12px;
 }
 
@@ -3779,7 +3780,7 @@ body:has(.session-strip) .rest-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: 12px 4px;
-  border-radius: 18px;
+  border-radius: 12px;
   text-align: center;
   background: linear-gradient(180deg, #121a26, #0d0f14);
   border: 0.5px solid #1d2a3d;
@@ -3875,7 +3876,7 @@ body:has(.session-strip) .rest-bar {
 .reorder-list {
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -3900,15 +3901,15 @@ body:has(.session-strip) .rest-bar {
 }
 
 .reorder-row:first-child {
-  border-radius: 16px 16px 0 0;
+  border-radius: 12px 12px 0 0;
 }
 
 .reorder-row:last-child {
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 12px 12px;
 }
 
 .reorder-row:only-child {
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 .reorder-row.ss::before {
@@ -3925,7 +3926,7 @@ body:has(.session-strip) .rest-bar {
 .reorder-row.moving {
   z-index: 5;
   transition: none;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--raised);
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
 }
@@ -4331,7 +4332,7 @@ body:has(.session-strip) .rest-bar {
 .lp-sort .lp-item.landing > * {
   transform: scale(1.04);
   background: var(--raised-2);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow:
     0 0 0 0.5px rgba(255, 255, 255, 0.16),
     0 18px 40px rgba(0, 0, 0, 0.7);
@@ -4436,7 +4437,7 @@ html.vt-running .dock {
 .lp-item.lifted .swipe-row,
 .lp-item.landing .swipe-row {
   background: var(--raised-2);
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 /* Exercício em superset na lista do treino. */
@@ -4548,7 +4549,7 @@ html.vt-running .screen > .tab-head {
   width: 64px;
   height: 64px;
   min-width: 64px;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 /* Quadradinho dos músculos no canto da foto (como no BeFit). */
@@ -4699,7 +4700,7 @@ html {
   margin-top: 4px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--accent-soft);
   color: var(--text);
   text-align: left;
@@ -4733,7 +4734,7 @@ html {
   gap: 6px;
   margin-top: 4px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--raised);
 }
 
@@ -5066,7 +5067,7 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
   width: 40px;
   height: 40px;
   min-width: 40px;
-  border-radius: 11px;
+  border-radius: 9px;
 }
 
 /* Progresso › Corpo: tudo que você mede, em linhas finas (tocar leva para o gráfico). */
@@ -5319,7 +5320,7 @@ label.form-row:has(.form-overlay):active {
 
 .pick-card {
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #222224;
 }
 
@@ -5745,7 +5746,7 @@ html .screen.day-edit > .topbar.day-top {
   flex: 0 0 auto;
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
   display: flex;
@@ -5775,7 +5776,8 @@ html .screen.day-edit > .topbar.day-top {
 .lp-sort.other-list {
   gap: 0;
   background: var(--card);
-  border-radius: 16px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
 }
 
 .other-prog {
@@ -5909,7 +5911,7 @@ html .screen.day-edit > .topbar.day-top {
   display: flex;
   flex-direction: column;
   padding: 0 14px 0 10px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -6041,7 +6043,7 @@ html .screen > .tab-head.cal-top {
 
 .goal-week {
   padding: 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--raised);
   display: flex;
   flex-direction: column;
@@ -6469,7 +6471,7 @@ html.vt-running .screen.session-live > .topbar {
 .stk-preview {
   position: relative;
   height: 300px;
-  border-radius: 14px;
+  border-radius: 12px;
   background-color: #8a8a8f;
   background-image: repeating-conic-gradient(#7d7d82 0% 25%, transparent 0% 50%);
   background-size: 20px 20px;
@@ -7181,7 +7183,7 @@ html.vt-running .screen.session-live > .topbar {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -7261,7 +7263,7 @@ html.vt-running .screen.session-live > .topbar {
 
 /* Janela "Como medir": a parte medida ampliada, o texto e as dicas. */
 .mb-zoom {
-  border-radius: 18px;
+  border-radius: 12px;
   background: #0e0e10;
   overflow: hidden;
 }
@@ -7401,7 +7403,7 @@ html.vt-running .screen.session-live > .topbar {
   gap: 14px;
   margin: 0 -10px;
   padding: 8px 10px 10px;
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--text);
   transition:
     background-color 0.18s ease,
