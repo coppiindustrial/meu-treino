@@ -645,6 +645,12 @@ p {
   color: var(--accent);
 }
 
+/* Etiqueta no meio da linha (ex.: "À mão" no Histórico e no Calendário), não presa no alto. */
+.hist-row > .chip,
+.list-row > .chip {
+  align-self: center;
+}
+
 .chip.record {
   color: var(--record);
   padding-left: 0;
