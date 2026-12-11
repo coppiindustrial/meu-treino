@@ -8459,6 +8459,11 @@ html.vt-running .screen.session-live > .topbar {
   font-weight: 600;
 }
 
+/* Sem o 1,5 px a mais embaixo da pílula de vidro: com letra de 14 px ele deixava o texto 1 px acima do meio. */
+.glass.pill.pf-edit {
+  padding-bottom: 0;
+}
+
 .pf-nums {
   display: flex;
   justify-content: center;
