@@ -1,22 +1,28 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
+import { DatePopover, PhotoMenu } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { LoadingScreen, TopBar } from '../components/Layout';
 import { MEASURE_HOWTO, MeasureBody, MeasureGuideSheet, type MeasureTag } from '../components/MeasureGuide';
 import { db } from '../lib/db';
-import { num, parseNum, todayISO } from '../lib/format';
+import { fromISODate, monthName, num, parseNum, todayISO } from '../lib/format';
 import { compressImage } from '../lib/images';
 import { MEASURES } from '../lib/measures';
 import { deleteBodyEntry, saveBodyEntry } from '../lib/repo';
+
+/** "10 de dez. de 2026" */
+function dateText(iso: string): string {
+  const d = fromISODate(iso);
+  return `${d.getDate()} de ${monthName(d.getMonth()).slice(0, 3)}. de ${d.getFullYear()}`;
+}
 
 export function MeasureForm() {
   const { entryId } = useParams();
   const go = useSlideNavigate();
   const { confirm, toast } = useDialogs();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const data = useLiveQuery(async () => {
     const all = (await db.bodyEntries.filter((b) => !b.deleted).toArray()).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -33,6 +39,8 @@ export function MeasureForm() {
   // Medida escolhida no corpo (a do campo grande).
   const [sel, setSel] = useState(MEASURES[0].key);
   const [guideOpen, setGuideOpen] = useState(false);
+  // Calendário e menu da foto de vidro: qual está aberto e de onde ele nasce.
+  const [pop, setPop] = useState<{ kind: 'date' | 'photo'; el: HTMLElement } | null>(null);
 
   useEffect(() => {
     if (!data || loaded) return;
@@ -157,10 +165,12 @@ export function MeasureForm() {
       />
 
       <div className="list-group">
-        <label className="list-item m-row">
+        <button type="button" className="list-item m-row" aria-expanded={pop?.kind === 'date'} onClick={(e) => setPop({ kind: 'date', el: e.currentTarget })}>
           <span className="grow">Data</span>
-          <input className="date-pill plain" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
-        </label>
+          <span className="date-btn" aria-expanded={pop?.kind === 'date'}>
+            {dateText(date)}
+          </span>
+        </button>
       </div>
 
       <MeasureBody tags={tags} selected={selM.key} onPick={setSel} />
@@ -214,27 +224,33 @@ export function MeasureForm() {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn big line block" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="btn big line block" onClick={(e) => setPop({ kind: 'photo', el: e.currentTarget })}>
             <Icon name="photoAdd" size={20} stroke={1.6} /> Adicionar foto
           </button>
         )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (!f) return;
-            try {
-              setPhoto(await compressImage(f, 1100, 0.75));
-            } catch (err) {
-              toast(err instanceof Error ? err.message : 'Não foi possível usar essa foto');
-            }
-          }}
-        />
       </div>
+
+      <DatePopover
+        open={pop?.kind === 'date'}
+        anchor={pop?.el ?? null}
+        onClose={() => setPop(null)}
+        value={date}
+        onChange={setDate}
+        max={todayISO()}
+        marked={new Set(all.filter((e) => e.id !== entryId).map((e) => e.date))}
+      />
+      <PhotoMenu
+        open={pop?.kind === 'photo'}
+        anchor={pop?.el ?? null}
+        onClose={() => setPop(null)}
+        onFile={async (f) => {
+          try {
+            setPhoto(await compressImage(f, 1100, 0.75));
+          } catch (err) {
+            toast(err instanceof Error ? err.message : 'Não foi possível usar essa foto');
+          }
+        }}
+      />
 
       <p className="small muted" style={{ textAlign: 'center' }}>
         Preencha só o que quiser medir.

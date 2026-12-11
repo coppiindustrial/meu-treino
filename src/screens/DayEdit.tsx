@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
+import { DatePopover } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { BackButton, LoadingScreen, TopBar } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
@@ -90,11 +91,15 @@ export function DayEdit() {
     const items = sessionId ? await sessionItemsOf(sessionId) : [];
     // Última vez de cada treino (para o menu "Qual treino você fez?").
     const lastByWorkout: Record<string, string> = {};
-    for (const s of await db.sessions.filter((x) => !x.deleted && x.status === 'done' && !!x.workoutId).toArray()) {
-      const id = s.workoutId!;
+    // Dias com treino feito: pontinho verde no calendário da data.
+    const doneDates = new Set<string>();
+    for (const s of await db.sessions.filter((x) => !x.deleted && x.status === 'done').toArray()) {
+      if (s.id !== sessionId) doneDates.add(s.date);
+      if (!s.workoutId) continue;
+      const id = s.workoutId;
       if (!lastByWorkout[id] || s.date > lastByWorkout[id]) lastByWorkout[id] = s.date;
     }
-    return { programs, workouts, session, items, lastByWorkout };
+    return { programs, workouts, session, items, lastByWorkout, doneDates };
   }, [sessionId]);
 
   const [date, setDate] = useState(params.get('data') ?? todayISO());
@@ -111,6 +116,8 @@ export function DayEdit() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [openPrograms, setOpenPrograms] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
+  // Linha da data, de onde nasce o calendário de vidro (null = fechado).
+  const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null);
   // A barra do relógio fica cinza, emendada no topo.
   useStatusBarColor(HEAD_GRAY, true);
 
@@ -299,13 +306,12 @@ export function DayEdit() {
 
       {/* Data, treino e horário em linhas soltas no preto (sem a roleta do sistema para o treino). */}
       <div className="form-group day-fields">
-        <label className="form-row">
+        <button type="button" className="form-row" aria-expanded={!!dateAnchor} onClick={(e) => setDateAnchor(e.currentTarget)}>
           <span className="form-key">Data</span>
           <span className="form-value">{longDate(date)}</span>
           <Icon name="next" size={16} stroke={2.2} color="var(--muted)" />
-          {/* O seletor de data do sistema abre ao tocar em qualquer parte da linha. */}
-          <input className="form-overlay" type="date" value={date} max={todayISO()} aria-label="Data" onChange={(e) => e.target.value && setDate(e.target.value)} />
-        </label>
+        </button>
+        <DatePopover open={!!dateAnchor} anchor={dateAnchor} onClose={() => setDateAnchor(null)} value={date} onChange={setDate} max={todayISO()} marked={data.doneDates} />
         {isNew ? (
           <button type="button" className={`form-row ${pickerOpen ? 'open' : ''}`} aria-expanded={pickerOpen} onClick={openPicker}>
             <span className="form-key">Treino</span>

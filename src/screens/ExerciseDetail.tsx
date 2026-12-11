@@ -5,10 +5,11 @@ import { TrendChart } from '../components/Charts';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
-import { LogTypePicker } from '../components/LogTypePicker';
+import { GlassMenu } from '../components/Glass';
+import type { IconName } from '../components/Icon';
 import { ExerciseMedia, ExerciseThumb } from '../components/Media';
 import { MuscleFigure } from '../components/MuscleFigure';
-import { cardioTotals, distText, formatDuration, isCardio, logTypeName } from '../lib/cardio';
+import { cardioTotals, distText, formatDuration, isCardio, LOG_TYPES, logTypeName } from '../lib/cardio';
 import { equipmentName, loadText, setLabels, UNITS } from '../lib/equipment';
 import { useExercises, type ExerciseView } from '../lib/exercises';
 import { addDays, dayMonth, num, shortDate, timeHM, todayISO, weekdayShort } from '../lib/format';
@@ -16,7 +17,10 @@ import { isGroup, muscleName } from '../lib/muscles';
 import { savePref } from '../lib/repo';
 import { bestLoadsText, exerciseHistory, historyModes, pointInMode, setVolume, type HistoryPoint } from '../lib/stats';
 import { UniMark } from '../components/SetRow';
-import type { DoneSet, LoadUnit } from '../lib/types';
+import type { DoneSet, LoadUnit, LogType } from '../lib/types';
+
+/** Ícone de cada tipo de registro no menu de Ajustes. */
+const LOG_ICONS: Record<LogType, IconName> = { carga: 'dumbbell', tempo: 'timer', tempo_km: 'flag', tiros: 'flame' };
 
 export function setsSummary(p: HistoryPoint): string {
   if (isCardio(p.logType)) {
@@ -131,6 +135,13 @@ export function ExerciseDetail() {
 
   const [note, setNote] = useState('');
   const [video, setVideo] = useState('');
+  // Menu de vidro aberto na aba Ajustes (tipo de registro ou unidade) e a linha de onde ele nasce.
+  const [ajMenu, setAjMenu] = useState<'type' | 'unit' | null>(null);
+  const [ajAnchor, setAjAnchor] = useState<HTMLElement | null>(null);
+  const openAj = (kind: 'type' | 'unit', el: HTMLElement) => {
+    setAjAnchor(el);
+    setAjMenu(kind);
+  };
   useEffect(() => {
     setNote(ex?.note ?? '');
     setVideo(ex?.custom ? '' : ex?.videoUrl ?? '');
@@ -302,24 +313,64 @@ export function ExerciseDetail() {
 
       {tab === 3 && (
         <div className="stack-lg fade-in" key="ajustes">
-          <LogTypePicker
-            value={ex.logType}
-            distUnit={ex.distUnit}
-            onType={(t) => void savePref(ex.id, { logType: t }).then(() => toast('Tipo de registro salvo'))}
-            onDistUnit={(u) => void savePref(ex.id, { distUnit: u })}
-          />
-          {!cardio && (
-            <div className="field">
-              <span className="label">Como anotar a carga</span>
-              <div className="seg">
-                {UNITS.map((u) => (
-                  <button type="button" key={u.id} className={ex.unit === u.id ? 'on' : ''} aria-pressed={ex.unit === u.id} onClick={() => saveUnit(u.id)}>
-                    {u.name}
-                  </button>
-                ))}
-              </div>
+          {/* Duas linhas; tocar abre um menu de vidro com as opções. */}
+          <div>
+            <div className="list-group">
+              <button type="button" className="aj-row" aria-expanded={ajMenu === 'type'} onClick={(e) => openAj('type', e.currentTarget)}>
+                <span className="gmenu-icon">
+                  <Icon name="list" size={17} stroke={1.8} />
+                </span>
+                <span>Registro</span>
+                <span className="aj-value">{logTypeName(ex.logType)}</span>
+                <Icon name="next" size={16} stroke={2.2} color="var(--muted)" />
+              </button>
+              {ex.logType !== 'tempo' && (
+                <button type="button" className="aj-row" aria-expanded={ajMenu === 'unit'} onClick={(e) => openAj('unit', e.currentTarget)}>
+                  <span className="gmenu-icon">
+                    <Icon name={cardio ? 'ruler' : 'weight'} size={17} stroke={1.8} />
+                  </span>
+                  <span>{cardio ? 'Distância em' : 'Carga em'}</span>
+                  <span className="aj-value">{cardio ? (ex.distUnit === 'm' ? 'Metros' : 'Quilômetros') : UNITS.find((u) => u.id === ex.unit)?.name}</span>
+                  <Icon name="next" size={16} stroke={2.2} color="var(--muted)" />
+                </button>
+              )}
             </div>
-          )}
+            <p className="aj-note">Anota {LOG_TYPES.find((t) => t.id === ex.logType)?.desc ?? 'kg e repetições'}.</p>
+          </div>
+          <GlassMenu
+            open={ajMenu === 'type'}
+            anchor={ajAnchor}
+            onClose={() => setAjMenu(null)}
+            width="anchor"
+            label="Tipo de registro"
+            options={LOG_TYPES.map((t) => ({
+              key: t.id,
+              label: t.name,
+              sub: t.desc,
+              icon: LOG_ICONS[t.id],
+              checked: ex.logType === t.id,
+              onSelect: () => {
+                if (t.id !== ex.logType) void savePref(ex.id, { logType: t.id }).then(() => toast('Tipo de registro salvo'));
+              },
+            }))}
+          />
+          <GlassMenu
+            open={ajMenu === 'unit'}
+            anchor={ajAnchor}
+            onClose={() => setAjMenu(null)}
+            width="anchor"
+            label={cardio ? 'Distância em' : 'Carga em'}
+            options={
+              cardio
+                ? (['km', 'm'] as const).map((u) => ({
+                    key: u,
+                    label: u === 'km' ? 'Quilômetros' : 'Metros',
+                    checked: ex.distUnit === u,
+                    onSelect: () => void savePref(ex.id, { distUnit: u }),
+                  }))
+                : UNITS.map((u) => ({ key: u.id, label: u.name, checked: ex.unit === u.id, onSelect: () => saveUnit(u.id) }))
+            }
+          />
         </div>
       )}
     </main>

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { historyDepth, markAdded, useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
+import { PhotoMenu } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
 import { EquipmentPicker, MuscleMultiPicker, MusclePicker } from '../components/Pickers';
@@ -47,7 +48,10 @@ export function NewExercise() {
   const tipsRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileInputs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
+  // Menu de vidro da foto: qual das duas fotos e o quadro de onde ele nasce.
+  const [photoMenu, setPhotoMenu] = useState<{ slot: number; el: HTMLElement } | null>(null);
+  // A foto escolhida chega depois de o menu fechar: guarda aqui para qual quadro ela vai.
+  const photoSlot = useRef(0);
 
   useEffect(() => {
     if (!existing) return;
@@ -194,7 +198,10 @@ export function NewExercise() {
               type="button"
               className="photo-cell photo-add"
               style={{ aspectRatio: 'auto', height: 96, width: '100%' }}
-              onClick={() => fileInputs[slot].current?.click()}
+              onClick={(e) => {
+                photoSlot.current = slot;
+                setPhotoMenu({ slot, el: e.currentTarget });
+              }}
             >
               {photos[slot] ? (
                 <img src={photos[slot]} alt={label} style={{ position: 'absolute', inset: 0 }} />
@@ -216,19 +223,15 @@ export function NewExercise() {
                 <Icon name="x" size={16} />
               </button>
             )}
-            <input
-              ref={fileInputs[slot]}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => {
-                void pickPhoto(slot, e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
           </div>
         ))}
       </div>
+      <PhotoMenu
+        open={!!photoMenu}
+        anchor={photoMenu?.el ?? null}
+        onClose={() => setPhotoMenu(null)}
+        onFile={(f) => void pickPhoto(photoSlot.current, f)}
+      />
 
       <div className="list-group">
         {setRow('Músculo principal', primary ? muscleName(primary) : 'Escolher', () => setPrimaryOpen(true), !primary)}

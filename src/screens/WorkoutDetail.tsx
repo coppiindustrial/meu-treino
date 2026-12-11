@@ -97,6 +97,9 @@ function useRemoveItem() {
   };
 }
 
+/** Letras que aparecem para escolher ao editar o treino. */
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
 export function WorkoutDetail() {
   const { workoutId = '' } = useParams();
   const [params, setParams] = useSearchParams();
@@ -118,6 +121,8 @@ export function WorkoutDetail() {
 
   const [name, setName] = useState('');
   const [letter, setLetter] = useState('');
+  // Bolinhas das letras, abertas ao tocar no quadradinho da letra.
+  const [lettersOpen, setLettersOpen] = useState(false);
   useEffect(() => {
     if (data?.workout) {
       setName(data.workout.name);
@@ -168,12 +173,20 @@ export function WorkoutDetail() {
     setParams(next, { replace: true });
   };
 
-  const saveMeta = async () => {
+  const saveMeta = async (newLetter = letter) => {
     await updateWorkout(workout.id, {
       name: name.trim() || workout.name,
-      letter: (letter.trim() || workout.letter).slice(0, 2).toUpperCase(),
+      letter: (newLetter.trim() || workout.letter).slice(0, 2).toUpperCase(),
     });
   };
+
+  const pickLetter = (l: string) => {
+    setLetter(l);
+    void saveMeta(l);
+    setTimeout(() => setLettersOpen(false), 180);
+  };
+  const shownLetter = (letter.trim() || workout.letter).toUpperCase();
+  const letterChoices = LETTERS.includes(shownLetter) ? LETTERS : [...LETTERS, shownLetter];
 
   const finishEditing = async () => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -304,15 +317,31 @@ export function WorkoutDetail() {
           )}
         </div>
       ) : (
-        <div className="row" style={{ alignItems: 'flex-end' }}>
-          <label className="field" style={{ width: 72 }}>
-            <span className="label">Letra</span>
-            <input className="input" value={letter} maxLength={2} onChange={(e) => setLetter(e.target.value)} onBlur={saveMeta} style={{ textAlign: 'center' }} />
-          </label>
-          <label className="field grow">
-            <span className="label">Nome do treino</span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={saveMeta} />
-          </label>
+        // Letra num quadradinho azul e o nome grande ao lado, sem caixas; tocar na letra abre as outras.
+        <div>
+          <div className="wk-edit-row">
+            <button type="button" className="wk-letter" aria-label={`Letra do treino: ${shownLetter}`} aria-expanded={lettersOpen} onClick={() => setLettersOpen((o) => !o)}>
+              {shownLetter}
+            </button>
+            <input
+              className="wk-name-input"
+              value={name}
+              placeholder="Nome do treino"
+              aria-label="Nome do treino"
+              enterKeyHint="done"
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => void saveMeta()}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            />
+          </div>
+          <div className={`wk-letters ${lettersOpen ? 'open' : ''}`} aria-hidden={!lettersOpen}>
+            {letterChoices.map((l) => (
+              <button key={l} type="button" className={l === shownLetter ? 'on' : ''} tabIndex={lettersOpen ? 0 : -1} aria-pressed={l === shownLetter} onClick={() => pickLetter(l)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <p className="wk-edit-hint">Toque na letra para trocar.</p>
         </div>
       )}
 
