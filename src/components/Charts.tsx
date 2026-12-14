@@ -26,6 +26,22 @@ export function hasLow(points: TrendPoint[]): boolean {
   return points.some((p) => p.low !== null && p.low !== undefined && p.low < p.value);
 }
 
+/** Legenda do gráfico com faixa: linha cheia (maior carga) e tracejada (série mais leve). */
+export function BandLegend() {
+  return (
+    <div className="chart-legend" aria-hidden="true">
+      <span>
+        <i className="lg-line" />
+        Maior carga
+      </span>
+      <span>
+        <i className="lg-dash" style={{ borderColor: LOW_COLOR }} />
+        Série mais leve
+      </span>
+    </div>
+  );
+}
+
 /**
  * Evolução ao longo do tempo: eixo com 3 valores, linha e o ponto escolhido destacado (com halo e
  * linha vertical). Tocar ou arrastar escolhe o ponto mais perto; com 1 treino só, o ponto fica no meio.

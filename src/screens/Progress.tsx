@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { hasLow, LOW_COLOR, TrendChart } from '../components/Charts';
+import { BandLegend, hasLow, TrendChart } from '../components/Charts';
 import { Icon } from '../components/Icon';
 import { EmptyState } from '../components/Layout';
 import { db } from '../lib/db';
@@ -208,18 +208,7 @@ function LoadsPanel() {
 
           {points.length > 0 ? (
             <>
-              {band && (
-                <div className="chart-legend" aria-hidden="true">
-                  <span>
-                    <i className="lg-line" />
-                    Maior carga
-                  </span>
-                  <span>
-                    <i className="lg-dash" style={{ borderColor: LOW_COLOR }} />
-                    Série mais leve
-                  </span>
-                </div>
-              )}
+              {band && <BandLegend />}
               <TrendChart
                 points={points}
                 selected={sel}

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { TrendChart } from '../components/Charts';
+import { BandLegend, hasLow, TrendChart } from '../components/Charts';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
@@ -15,7 +15,7 @@ import { useExercises, type ExerciseView } from '../lib/exercises';
 import { addDays, dayMonth, num, shortDate, timeHM, todayISO, weekdayShort } from '../lib/format';
 import { isGroup, muscleName } from '../lib/muscles';
 import { savePref } from '../lib/repo';
-import { bestLoadsText, exerciseHistory, historyModes, pointInMode, setVolume, type HistoryPoint } from '../lib/stats';
+import { bestLoadsText, exerciseHistory, historyModes, lightestLoad, pointInMode, setVolume, type HistoryPoint } from '../lib/stats';
 import { UniMark } from '../components/SetRow';
 import type { DoneSet, LoadUnit, LogType } from '../lib/types';
 
@@ -72,6 +72,8 @@ interface Metric {
   show: (v: number) => string;
   /** Menor é melhor (ritmo). */
   lowerIsBetter?: boolean;
+  /** Linha de baixo do gráfico (a série mais leve), com a faixa até a de cima; `text` é o número sem a unidade. */
+  low?: { value: (p: HistoryPoint) => number | null; text: (v: number) => string };
 }
 
 function metricsFor(ex: ExerciseView, cardio: boolean): Metric[] {
@@ -98,7 +100,7 @@ function metricsFor(ex: ExerciseView, cardio: boolean): Metric[] {
   // Em placa, o volume é "nº da placa × reps" (não é peso) e o 1RM não faz sentido.
   const vol = u === 'placa' ? volText : load;
   return [
-    { name: 'Maior peso', value: (p) => p.best, show: load },
+    { name: 'Maior peso', value: (p) => p.best, show: load, low: { value: (p) => lightestLoad(p.sets, p.uni), text: (v) => (u === 'placa' ? load(v) : num(v, 2)) } },
     ...(u === 'placa' ? [] : [{ name: '1RM estimado', value: (p: HistoryPoint) => (work(p.sets).length ? Math.max(...work(p.sets).map(oneRm)) : null), show: load }]),
     { name: 'Melhor volume de série', value: (p) => (work(p.sets).length ? Math.max(...work(p.sets).map(setVolume)) : null), show: vol },
     { name: 'Volume no treino', value: (p) => work(p.sets).reduce((a, s) => a + setVolume(s), 0) || null, show: vol },
@@ -482,9 +484,10 @@ function Summary({ metric, series }: { metric: Metric; series: { p: HistoryPoint
   const [picked, setPicked] = useState<number | null>(null);
   const days = SUMMARY_PERIODS.find((p) => p.id === period)?.days ?? 0;
   const cutoff = days ? addDays(todayISO(), -days) : '';
-  const points = series.filter((x) => x.p.date >= cutoff).map((x) => ({ date: x.p.date, value: x.v }));
+  const points = series.filter((x) => x.p.date >= cutoff).map((x) => ({ date: x.p.date, value: x.v, low: metric.low?.value(x.p) ?? null }));
   const sel = picked === null ? points.length - 1 : Math.min(picked, points.length - 1);
   const current = points[sel];
+  const band = hasLow(points);
   const diff = points.length > 1 ? points[points.length - 1].value - points[0].value : 0;
   const better = metric.lowerIsBetter ? diff < 0 : diff > 0;
   // Eixo: tempo e ritmo em minutos:segundos; o resto em número (sem a unidade, para caber).
@@ -523,7 +526,22 @@ function Summary({ metric, series }: { metric: Metric; series: { p: HistoryPoint
         </span>
       )}
       {points.length > 0 ? (
-        <TrendChart points={points} selected={sel} onSelect={setPicked} axis={axis} unit={timeAxis ? 60 : 0} />
+        <>
+          {band && <BandLegend />}
+          <TrendChart points={points} selected={sel} onSelect={setPicked} axis={axis} unit={timeAxis ? 60 : 0} />
+          {band && current && metric.low && (
+            <span className="small muted" style={{ textAlign: 'center' }}>
+              {shortDate(current.date)}:{' '}
+              {current.low !== null && current.low < current.value ? (
+                <>
+                  de <b style={{ color: 'var(--text)' }}>{metric.low.text(current.low)}</b> a <b style={{ color: 'var(--text)' }}>{metric.show(current.value)}</b>
+                </>
+              ) : (
+                <b style={{ color: 'var(--text)' }}>{metric.show(current.value)}</b>
+              )}
+            </span>
+          )}
+        </>
       ) : (
         <p className="small muted" style={{ padding: '24px 0', textAlign: 'center' }}>
           Sem treinos neste período.
