@@ -6104,19 +6104,10 @@ html .screen > .tab-head.cal-top {
     0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
-/* Na troca de tela, sem desfoque (o Safari deixava borrão nas "fotos" da troca). Sem o desfoque, um fundo
-   quase sólido ainda deixava ver nítido o que passa por baixo (os números do calendário) e clareava a ilha:
-   ela parecia ficar transparente e depois fosca de novo. Agora fica sólida, na mesma cor que tem parada
-   (medida na tela: 16 no Calendário, com os meses por baixo; 14 no Adicionar treino, com o preto por baixo). */
-html.vt-running .glass-island {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: rgb(16, 16, 16);
-}
-
-html.vt-running .day-top .glass-island {
-  background: rgb(14, 14, 15);
-}
+/* A ilha (e a faixa dos dias da semana) mantém o desfoque também na troca de tela, ao contrário do menu e
+   dos botões de vidro: sem ele, o que passa por baixo (os círculos azuis do calendário) só aparecia no fim
+   da animação. Em teste no iPhone: se o Safari voltar a deixar borrão na troca, tirar o desfoque daqui
+   com html.vt-running (cor sólida: 16 no Calendário, 14 no Adicionar treino). */
 
 .island-row {
   display: flex;
@@ -6398,13 +6389,6 @@ html.vt-running .day-top .glass-island {
   mask-image: linear-gradient(180deg, #000 78%, transparent);
 }
 
-/* Faixa dos dias da semana na troca de tela: preta sólida (com 90%, os números passavam nítidos por trás). */
-html.vt-running .cal-dows::before {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: #000;
-}
-
 html.vt-running .hist-month-head {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -6665,8 +6649,8 @@ html.vt-running .hist-month-head {
   font-weight: 500;
 }
 
-/* Topo do treino: faixa cinza lisa (sem vidro nem desfoque) que vai até a área do relógio,
-   botão redondo cheio um pouco mais claro e Concluir sem brilho em volta. */
+/* Topo do treino: faixa cinza lisa (sem vidro nem desfoque) que vai até a área do relógio. A seta e o
+   Concluir são os mesmos do resto do app (círculo de vidro de 44 px e a pílula azul com brilho). */
 .session-live {
   --session-head: #1c1c1e;
 }
@@ -6679,30 +6663,12 @@ html.vt-running .screen.session-live > .topbar {
   border-bottom: 0;
 }
 
-.session-live .sticky-top .glass.circle {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.session-live .sticky-top .glass.circle:active {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.session-live .sticky-top .pill-primary {
-  height: 36px;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-/* Duração, Volume e Séries em letra normal (mais leve), no preto logo abaixo da faixa. */
+/* Duração, Volume e Séries em letra normal (mais leve), no preto abaixo da faixa: de fora a fora (a linha
+   de baixo atravessa a tela toda) e um pouco mais abaixo. */
 .session-live .stats-row {
-  padding-top: 12px;
+  margin: 0 -20px;
+  padding: 16px 22px 18px;
+  border-bottom-color: #2c2c2e;
 }
 
 .session-live .stats-row span {
@@ -6713,6 +6679,44 @@ html.vt-running .screen.session-live > .topbar {
 .session-live .stats-row b {
   font-size: 16px;
   font-weight: 400;
+}
+
+/* Treino sem exercícios: sem cartão em volta, com o kettlebell azul em cima. */
+.session-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 38px 16px 32px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.session-empty > svg {
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.session-empty .title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Adicionar exercício e Descartar treino com a mesma altura, o mesmo canto e a mesma letra. */
+.session-live .btn.session-btn {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.session-live .btn.danger.session-btn {
+  background: #1c1c1e;
+  border-color: transparent;
 }
 
 /* Janela "Adesivo do treino". */

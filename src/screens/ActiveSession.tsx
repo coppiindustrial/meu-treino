@@ -330,7 +330,13 @@ export function ActiveSession() {
         </div>
       </div>
 
-      {items.length === 0 && <EmptyState title="Treino livre" text="Adicione os exercícios conforme for fazendo." />}
+      {items.length === 0 && (
+        <div className="session-empty">
+          <Icon name="kettlebell" size={48} stroke={1.7} />
+          <span className="title">Treino livre</span>
+          <span>Adicione os exercícios conforme for fazendo.</span>
+        </div>
+      )}
 
       {groups.map((g) =>
         g.length === 1 ? (
@@ -343,10 +349,10 @@ export function ActiveSession() {
         ),
       )}
 
-      <Link to="/sessao/adicionar" className="btn small primary block">
+      <Link to="/sessao/adicionar" className="btn primary block session-btn">
         <Icon name="plus" /> Adicionar exercício
       </Link>
-      <button type="button" className="btn block danger" style={{ border: 0 }} onClick={discard}>
+      <button type="button" className="btn block danger session-btn" onClick={discard}>
         Descartar treino
       </button>
 

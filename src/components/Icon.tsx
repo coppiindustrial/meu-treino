@@ -8,6 +8,13 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   dumbbell: <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />,
+  // Kettlebell em duas cores: traço na cor do ícone e o corpo com a mesma cor bem clarinha (começo do Treino livre).
+  kettlebell: (
+    <>
+      <path d="M8.6 9.5V7.2a3.4 3.4 0 0 1 6.8 0v2.3" />
+      <path d="M8.54 20.5h6.92a6.5 6.5 0 1 0-6.92 0z" fill="currentColor" fillOpacity={0.22} />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
