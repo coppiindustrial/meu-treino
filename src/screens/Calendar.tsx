@@ -122,8 +122,12 @@ export function Calendar() {
         <div className="glass-island">
           <div className="island-row">
             <h1 className="island-title">Calendário</h1>
-            <button type="button" className="cal-today" onClick={goToday}>
-              Hoje
+            {/* "Hoje": círculo de vidro igual ao +, com o dia de hoje dentro do calendário. */}
+            <button type="button" className="glass circle cal-today" aria-label="Ir para hoje" onClick={goToday}>
+              <span className="cal-today-ic">
+                <Icon name="calendar" size={22} stroke={1.9} />
+                <b>{Number(today.slice(8))}</b>
+              </span>
             </button>
             <Link to={`/dia/novo?data=${today}`} className="glass circle" aria-label="Adicionar treino">
               <Icon name="plus" size={22} stroke={2.4} />
