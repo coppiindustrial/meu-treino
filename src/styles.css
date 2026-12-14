@@ -6104,11 +6104,18 @@ html .screen > .tab-head.cal-top {
     0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
-/* Na troca de tela, sem desfoque (o Safari deixava borrão nas "fotos" da troca). */
+/* Na troca de tela, sem desfoque (o Safari deixava borrão nas "fotos" da troca). Sem o desfoque, um fundo
+   quase sólido ainda deixava ver nítido o que passa por baixo (os números do calendário) e clareava a ilha:
+   ela parecia ficar transparente e depois fosca de novo. Agora fica sólida, na mesma cor que tem parada
+   (medida na tela: 16 no Calendário, com os meses por baixo; 14 no Adicionar treino, com o preto por baixo). */
 html.vt-running .glass-island {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: rgba(22, 22, 24, 0.96);
+  background: rgb(16, 16, 16);
+}
+
+html.vt-running .day-top .glass-island {
+  background: rgb(14, 14, 15);
 }
 
 .island-row {
@@ -6391,10 +6398,11 @@ html.vt-running .glass-island {
   mask-image: linear-gradient(180deg, #000 78%, transparent);
 }
 
+/* Faixa dos dias da semana na troca de tela: preta sólida (com 90%, os números passavam nítidos por trás). */
 html.vt-running .cal-dows::before {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: rgba(0, 0, 0, 0.9);
+  background: #000;
 }
 
 html.vt-running .hist-month-head {
