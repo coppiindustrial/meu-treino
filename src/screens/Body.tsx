@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendChart } from '../components/Charts';
 import { Icon } from '../components/Icon';
+import { MeasureBody, type MeasureTag } from '../components/MeasureGuide';
 import { Sheet } from '../components/Sheet';
 import { db } from '../lib/db';
 import { addDays, dayMonth, fullDate, num, shortDate, todayISO } from '../lib/format';
@@ -30,6 +31,18 @@ const METRICS: Metric[] = [
 ];
 
 const valueText = (v: number, unit: string) => (unit === '%' ? `${num(v)}%` : `${num(v)} ${unit}`);
+const one = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** "Tudo que você mede" no boneco (como no Registrar medidas) ou em lista; a escolha fica guardada. */
+type MeasureView = 'body' | 'list';
+const VIEW_KEY = 'mt.measureView';
+function savedView(): MeasureView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'body';
+  } catch {
+    return 'body';
+  }
+}
 
 /** Parte Corpo da aba Progresso (o título e o seletor ficam em Progress). */
 export function BodyPanel() {
@@ -42,6 +55,15 @@ export function BodyPanel() {
   const [period, setPeriod] = useState('3M');
   const [picked, setPicked] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [view, setView] = useState<MeasureView>(savedView);
+  const changeView = (v: MeasureView) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // sem armazenamento
+    }
+  };
 
   if (!entries) return null;
 
@@ -129,10 +151,25 @@ export function BodyPanel() {
           )}
 
           <section className="stack" style={{ gap: 0 }}>
-            <h2 className="h2" style={{ marginBottom: 4 }}>
-              Tudo que você mede
-            </h2>
-            {available.map((m, _i, all) => {
+            <div className="section-head measure-head">
+              <h2 className="h2">Tudo que você mede</h2>
+              <div className="view-seg" role="tablist" aria-label="Ver as medidas">
+                {(
+                  [
+                    ['body', 'Corpo'],
+                    ['list', 'Lista'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => changeView(v)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {view === 'body' ? (
+              <MeasureBodyView available={available} selected={metric.key} onPick={choose} />
+            ) : (
+              available.map((m, _i, all) => {
               // A coluna da diferença só aparece quando alguma medida já tem registro anterior.
               const showDiff = all.some((x) => x.series.length > 1);
               const last = m.series[m.series.length - 1];
@@ -144,7 +181,8 @@ export function BodyPanel() {
                   {showDiff && <span className="measure-diff">{prev ? signed(last.value - prev.value) : ''}</span>}
                 </button>
               );
-            })}
+              })
+            )}
           </section>
         </>
       )}
@@ -214,6 +252,56 @@ export function BodyPanel() {
       <Sheet open={!!photo} onClose={() => setPhoto(null)} title={photo ? fullDate(photo.date) : undefined}>
         {photo?.photo && <img src={photo.photo} alt={`Foto de progresso de ${fullDate(photo.date)}`} style={{ width: '100%', borderRadius: 12 }} />}
       </Sheet>
+    </>
+  );
+}
+
+type Available = Metric & { series: { date: string; value: number }[] };
+
+/** Diferença desde o registro anterior da medida (sem nada se só há um). */
+function diffOf(m: Available): string | undefined {
+  const last = m.series[m.series.length - 1];
+  const prev = m.series[m.series.length - 2];
+  return prev ? signed(last.value - prev.value) : undefined;
+}
+
+/**
+ * As medidas no boneco: cada etiqueta com a última medida e quanto mudou; peso e gordura (que não têm
+ * lugar no corpo) em dois cartões em cima. Tocar numa etiqueta ou cartão mostra a medida no gráfico.
+ */
+function MeasureBodyView({ available, selected, onPick }: { available: Available[]; selected: string; onPick: (key: string) => void }) {
+  const byKey = new Map(available.map((m) => [m.key, m]));
+  const cards = (['peso', 'gordura'] as const).flatMap((k) => byKey.get(k) ?? []);
+  const tags: MeasureTag[] = MEASURES.map((m) => {
+    const a = byKey.get(m.key);
+    return {
+      key: m.key,
+      short: m.name.replace(/ (direit|esquerd)[oa]$/, (_, side: string) => (side === 'direit' ? ' D' : ' E')),
+      value: a ? one(a.series[a.series.length - 1].value) : '',
+      typed: !!a,
+      diff: a ? diffOf(a) : undefined,
+    };
+  });
+  return (
+    <>
+      {cards.length > 0 && (
+        <div className="measure-cards">
+          {cards.map((m) => {
+            const d = diffOf(m);
+            return (
+              <button key={m.key} type="button" className={`measure-card ${m.key === selected ? 'on' : ''}`} aria-pressed={m.key === selected} onClick={() => onPick(m.key)}>
+                <span className="name">{m.name}</span>
+                <span className="val">
+                  <b>{valueText(m.series[m.series.length - 1].value, m.unit)}</b>
+                  {d && <small>{d}</small>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {/* Etiqueta sem medida ainda não troca o gráfico (não há o que mostrar). */}
+      <MeasureBody tags={tags} selected={selected} onPick={(key) => byKey.has(key) && onPick(key)} />
     </>
   );
 }

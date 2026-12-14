@@ -99,6 +99,8 @@ export interface MeasureTag {
   /** Número mostrado: o digitado agora ou, em cinza, a última medida. */
   value: string;
   typed: boolean;
+  /** Quanto mudou desde a medida anterior ("+0,5"), na aba Corpo do Progresso. */
+  diff?: string;
 }
 
 /**
@@ -144,11 +146,14 @@ export function MeasureBody({ tags, selected, onPick }: { tags: MeasureTag[]; se
           className={`mb-tag ${side} ${on ? 'on' : ''} ${tag.typed ? 'typed' : ''}`}
           style={{ top: `${(ly / AH) * 100}%` }}
           aria-pressed={on}
-          aria-label={`${tag.short}${tag.value ? `, ${tag.value} cm` : ''}`}
+          aria-label={`${tag.short}${tag.value ? `, ${tag.value} cm` : ''}${tag.diff ? ` (${tag.diff})` : ''}`}
           onClick={() => onPick(key)}
         >
           <span className="mb-name">{tag.short}</span>
-          <span className="mb-num">{tag.value || '—'}</span>
+          <span className="mb-val">
+            <span className="mb-num">{tag.value || '—'}</span>
+            {tag.diff && <span className="mb-diff">{tag.diff}</span>}
+          </span>
         </button>,
       );
     });

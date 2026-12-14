@@ -33,11 +33,27 @@ export function mainlyUni(sets: DoneSet[]): boolean {
   return work.length > 0 && work.every(isUni);
 }
 
-/** Melhor série: maior carga entre as séries normais/até a falha feitas (só as do mesmo jeito: uni ou bilateral). */
-export function bestSet(sets: DoneSet[], uni = mainlyUni(sets)): { load: number | null; reps: number | null } {
+/**
+ * Séries que contam para a carga do treino: as normais/até a falha feitas, só as do mesmo jeito (uni ou
+ * bilateral). Sem nenhuma assim, vale qualquer série feita que não seja aquecimento (ex.: só drop).
+ */
+export function workSets(sets: DoneSet[], uni = mainlyUni(sets)): DoneSet[] {
   const mine = sets.filter((s) => isUni(s) === uni);
   const work = mine.filter((s) => s.done && (s.type === 'N' || s.type === 'F'));
-  const pool = work.length ? work : mine.filter((s) => s.done && s.type !== 'A');
+  return work.length ? work : mine.filter((s) => s.done && s.type !== 'A');
+}
+
+/** Menor carga entre as mesmas séries da melhor (sem aquecimento nem drop): a série mais leve do treino. */
+export function lightestLoad(sets: DoneSet[], uni = mainlyUni(sets)): number | null {
+  const loads = workSets(sets, uni)
+    .map((s) => s.load)
+    .filter((v): v is number => v !== null && v !== undefined);
+  return loads.length ? Math.min(...loads) : null;
+}
+
+/** Melhor série: maior carga entre as séries normais/até a falha feitas (só as do mesmo jeito: uni ou bilateral). */
+export function bestSet(sets: DoneSet[], uni = mainlyUni(sets)): { load: number | null; reps: number | null } {
+  const pool = workSets(sets, uni);
   let best: DoneSet | undefined;
   for (const s of pool) {
     if (s.load === null || s.load === undefined) continue;

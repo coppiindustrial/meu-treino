@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { TrendChart } from '../components/Charts';
+import { hasLow, LOW_COLOR, TrendChart } from '../components/Charts';
 import { Icon } from '../components/Icon';
 import { EmptyState } from '../components/Layout';
 import { db } from '../lib/db';
@@ -12,7 +12,8 @@ import { exerciseOrMissing, normalize, useExercises, type ExerciseView } from '.
 import { muscleName } from '../lib/muscles';
 import { addDays, dayMonth, num, shortDate, todayISO } from '../lib/format';
 import { cardioTotals, formatDuration, isCardio } from '../lib/cardio';
-import { exerciseHistory, type HistoryPoint } from '../lib/stats';
+import { exerciseHistory, lightestLoad, workSets, type HistoryPoint } from '../lib/stats';
+import { UniMark } from '../components/SetRow';
 import { historyInMode, setsSummary, UniSeg } from './ExerciseDetail';
 import { BodyPanel } from './Body';
 import { PERIODS } from '../lib/periods';
@@ -124,7 +125,7 @@ function LoadsPanel() {
   const cardio = ex ? isCardio(ex.logType) : false;
   const range = PERIODS.find((p) => p.id === period) ?? PERIODS[1];
   const cutoff = range.days ? addDays(todayISO(), -range.days) : '';
-  // Carga: maior carga de cada treino (na unidade do exercício). Cardio: tempo total de cada treino.
+  // Carga: maior carga de cada treino (na unidade do exercício) e a série mais leve. Cardio: tempo total de cada treino.
   const valueOf = (p: HistoryPoint): number | null =>
     cardio ? cardioTotals(p.sets, p.distUnit).secs || null : ex && p.unit === ex.unit && !isCardio(p.logType) ? p.best : null;
   const show = (v: number) => (cardio ? formatDuration(v) : ex ? loadText(v, ex.unit) : '');
@@ -133,12 +134,16 @@ function LoadsPanel() {
   const shownBy = new Map(mode.shown.map((p) => [p.itemId, p]));
   const points = mode.shown
     .filter((p) => p.date >= cutoff)
-    .map((p) => ({ date: p.date, value: valueOf(p) }))
-    .filter((p): p is { date: string; value: number } => p.value !== null);
+    .map((p) => ({ date: p.date, value: valueOf(p), low: cardio ? null : lightestLoad(p.sets, p.uni) }))
+    .filter((p): p is { date: string; value: number; low: number | null } => p.value !== null);
   const best = points.reduce<number | null>((m, p) => (m === null || p.value > m ? p.value : m), null);
   const sel = picked === null ? points.length - 1 : Math.min(picked, points.length - 1);
   const change = points.length > 1 ? points[points.length - 1].value - points[0].value : null;
   const recent = [...(history ?? [])].reverse().slice(0, 4);
+  const band = !cardio && hasLow(points);
+  const lowSel = points[sel]?.low ?? null;
+  // Posição de cada treino no histórico (para comparar com o treino anterior).
+  const order = new Map((history ?? []).map((p, i) => [p.itemId, i]));
 
   return (
     <>
@@ -203,6 +208,18 @@ function LoadsPanel() {
 
           {points.length > 0 ? (
             <>
+              {band && (
+                <div className="chart-legend" aria-hidden="true">
+                  <span>
+                    <i className="lg-line" />
+                    Maior carga
+                  </span>
+                  <span>
+                    <i className="lg-dash" style={{ borderColor: LOW_COLOR }} />
+                    Série mais leve
+                  </span>
+                </div>
+              )}
               <TrendChart
                 points={points}
                 selected={sel}
@@ -212,7 +229,14 @@ function LoadsPanel() {
               />
               {points[sel] && (
                 <span className="small muted" style={{ textAlign: 'center' }}>
-                  {shortDate(points[sel].date)}: <b style={{ color: 'var(--text)' }}>{show(points[sel].value)}</b>
+                  {shortDate(points[sel].date)}:{' '}
+                  {lowSel !== null && lowSel < points[sel].value ? (
+                    <>
+                      de <b style={{ color: 'var(--text)' }}>{ex.unit === 'placa' ? show(lowSel) : num(lowSel, 2)}</b> a <b style={{ color: 'var(--text)' }}>{show(points[sel].value)}</b>
+                    </>
+                  ) : (
+                    <b style={{ color: 'var(--text)' }}>{show(points[sel].value)}</b>
+                  )}
                 </span>
               )}
             </>
@@ -224,16 +248,12 @@ function LoadsPanel() {
 
           <section className="stack" style={{ gap: 0 }}>
             <h2 className="h2" style={{ marginBottom: 4 }}>
-              Histórico
+              Histórico{!cardio && <span className="hist-unit"> · {ex.unit} × repetições</span>}
             </h2>
             {recent.map((p) => (
               <Link key={p.itemId} to={`/sessao/${p.sessionId}/resumo`} className="progress-hist-row">
-                <span className="small muted" style={{ width: 44, flex: 'none' }}>
-                  {dayMonth(p.date)}
-                </span>
-                <span className="grow" style={{ fontSize: 14, fontWeight: 600 }}>
-                  {setsSummary(p)}
-                </span>
+                <span className="small muted hist-date">{dayMonth(p.date)}</span>
+                <HistSets p={p} prev={(history ?? [])[(order.get(p.itemId) ?? 0) - 1]} unit={ex.unit} cardio={cardio} />
                 {best !== null && shownBy.has(p.itemId) && valueOf(shownBy.get(p.itemId)!) === best && <Icon name="trophy" size={16} color="var(--record)" />}
                 <Icon name="next" size={16} color="var(--muted)" />
               </Link>
@@ -242,6 +262,42 @@ function LoadsPanel() {
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Séries de um treino no histórico: carga × repetições de cada uma (sem aquecimento), as mais pesadas em
+ * azul. Se a 1ª série foi mais pesada que no treino anterior, avisa embaixo. Cardio (ou outra unidade) fica
+ * no resumo de sempre.
+ */
+function HistSets({ p, prev, unit, cardio }: { p: HistoryPoint; prev?: HistoryPoint; unit: ExerciseView['unit']; cardio: boolean }) {
+  const sets = p.sets.filter((s) => s.type !== 'A');
+  if (cardio || isCardio(p.logType) || p.unit !== unit || sets.length === 0 || sets.every((s) => s.load === null || s.load === undefined)) {
+    return (
+      <span className="grow" style={{ fontSize: 14, fontWeight: 600 }}>
+        {setsSummary(p)}
+      </span>
+    );
+  }
+  const hi = p.best;
+  const lo = lightestLoad(p.sets, p.uni);
+  const firstOf = (x: HistoryPoint) => workSets(x.sets, x.uni)[0]?.load ?? null;
+  const first = firstOf(p);
+  const before = prev && prev.unit === p.unit && prev.uni === p.uni && !isCardio(prev.logType) ? firstOf(prev) : null;
+  const up = first !== null && before !== null && first > before ? first - before : 0;
+  return (
+    <span className="grow hist-sets">
+      <span className="hist-chips">
+        {sets.map((s, i) => (
+          <span key={i} className={`hist-chip${s.type !== 'D' && !!s.uni === p.uni && hi !== null && lo !== null && lo < hi && s.load === hi ? ' heavy' : ''}`}>
+            {s.type === 'D' && <span className="hist-kind">D</span>}
+            {s.load === null || s.load === undefined ? '—' : num(s.load, 2)} × {s.reps ?? '—'}
+            {s.uni && <UniMark />}
+          </span>
+        ))}
+      </span>
+      {up > 0 && <span className="hist-note">↑ começou {loadText(up, unit)} mais pesado</span>}
+    </span>
   );
 }
 

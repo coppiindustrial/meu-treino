@@ -6,6 +6,8 @@ export interface TrendPoint {
   /** Data AAAA-MM-DD. */
   date: string;
   value: number;
+  /** Valor mais baixo do mesmo dia (ex.: a série mais leve): vira uma linha tracejada com a faixa até a de cima. */
+  low?: number | null;
 }
 
 function niceStep(range: number): number {
@@ -16,9 +18,18 @@ function niceStep(range: number): number {
   return step * mag;
 }
 
+/** Cor da linha de baixo (série mais leve): o azul do app, mais claro. */
+export const LOW_COLOR = '#9cc8ff';
+
+/** Algum ponto tem o valor de baixo diferente do de cima (aí a faixa aparece). */
+export function hasLow(points: TrendPoint[]): boolean {
+  return points.some((p) => p.low !== null && p.low !== undefined && p.low < p.value);
+}
+
 /**
  * Evolução ao longo do tempo: eixo com 3 valores, linha e o ponto escolhido destacado (com halo e
  * linha vertical). Tocar ou arrastar escolhe o ponto mais perto; com 1 treino só, o ponto fica no meio.
+ * Com `low`, uma segunda linha tracejada embaixo e a área entre as duas (a faixa de cada dia).
  */
 export function TrendChart({
   points,
@@ -50,7 +61,9 @@ export function TrendChart({
   const plotW = W - left - right;
   const plotH = H - top - bottom;
 
-  const values = points.map((p) => p.value);
+  const lowOf = (p: TrendPoint) => (p.low !== null && p.low !== undefined && p.low < p.value ? p.low : p.value);
+  const withLow = hasLow(points);
+  const values = points.flatMap((p) => [p.value, lowOf(p)]);
   let min = Math.min(...values);
   let max = Math.max(...values);
   if (min === max) {
@@ -66,6 +79,8 @@ export function TrendChart({
   const x = (i: number) => (points.length === 1 ? left + plotW / 2 : left + (i / (points.length - 1)) * plotW);
   const y = (v: number) => top + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const lowLine = points.map((p, i) => `${x(i).toFixed(1)},${y(lowOf(p)).toFixed(1)}`).join(' ');
+  const area = `${line} ${lowLine.split(' ').reverse().join(' ')}`;
   const sel = Math.min(Math.max(selected, 0), points.length - 1);
 
   // Datas embaixo: primeira, última e a escolhida (sem encavalar).
@@ -88,7 +103,7 @@ export function TrendChart({
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`Gráfico com ${points.length} ${points.length === 1 ? 'treino' : 'treinos'}; escolhido ${axis(points[sel].value)} em ${shortDate(points[sel].date)}`}
+        aria-label={`Gráfico com ${points.length} ${points.length === 1 ? 'treino' : 'treinos'}; escolhido ${lowOf(points[sel]) < points[sel].value ? `de ${axis(lowOf(points[sel]))} a ` : ''}${axis(points[sel].value)} em ${shortDate(points[sel].date)}`}
         style={{ touchAction: 'pan-y' }}
         onPointerDown={(e) => {
           dragging.current = true;
@@ -108,6 +123,15 @@ export function TrendChart({
           </g>
         ))}
         <line x1={x(sel)} y1={top} x2={x(sel)} y2={top + plotH} stroke={THEME.accent} strokeOpacity={0.55} strokeWidth={1.5} />
+        {withLow && (
+          <>
+            {points.length > 1 && <polygon points={area} fill={THEME.accent} fillOpacity={0.12} />}
+            {points.length > 1 && <polyline points={lowLine} fill="none" stroke={LOW_COLOR} strokeWidth={2} strokeDasharray="5 4" strokeLinecap="round" />}
+            {points.map((p, i) =>
+              lowOf(p) < p.value ? <circle key={`l${i}`} cx={x(i)} cy={y(lowOf(p))} r={i === sel ? 4.5 : 3.5} fill="#000" stroke={LOW_COLOR} strokeWidth={2} /> : null,
+            )}
+          </>
+        )}
         {points.length > 1 && <polyline points={line} fill="none" stroke={THEME.accent} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
         {points.map((p, i) => (i === sel ? null : <circle key={i} cx={x(i)} cy={y(p.value)} r={3.5} fill={THEME.accent} />))}
         <circle cx={x(sel)} cy={y(points[sel].value)} r={11} fill={THEME.accent} fillOpacity={0.25} />

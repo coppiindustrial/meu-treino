@@ -110,7 +110,15 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M12 9v4l2.5 2M9 2h6" />
     </>
   ),
-  trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8" />,
+  // Troféu dourado com cores próprias (não segue a cor do texto): taça com alças, brilho, pé e base marrom.
+  trophy: (
+    <>
+      <path d="M6.5 1.79H4.6a2.06 2.06 0 0 0-2.06 2.06V6.4a3.96 4 0 0 0 3.96 4M17.5 1.79h1.9a2.06 2.06 0 0 1 2.06 2.06V6.4a3.96 4 0 0 1-3.96 4" stroke="#ffb902" strokeWidth={1.7} />
+      <path d="M6.5 1H17.5V11.3A3.93 4.06 0 0 1 13.57 15.36V18.05C14.2 18.05 16.64 18.3 16.64 20.3V20.9H7.36V20.3C7.36 18.3 9.8 18.05 10.43 18.05V15.36A3.93 4.06 0 0 1 6.5 11.3Z" fill="#ffb902" stroke="none" />
+      <path d="M15.14 3.3V10.4a2.6 2.4 0 0 1-2.6 2.4" stroke="#fed67b" strokeWidth={1.6} />
+      <path d="M4.15 23V21.45a.7.7 0 0 1 .7-.7h14.3a.7.7 0 0 1 .7.7V23Z" fill="#8e5530" stroke="none" />
+    </>
+  ),
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   pencil: (
     <>
