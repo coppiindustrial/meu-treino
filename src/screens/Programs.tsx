@@ -116,7 +116,7 @@ export function Programs() {
       )}
 
       {active && (
-        <section className="card accent" style={{ paddingBottom: 4 }}>
+        <section className="card accent">
           <Link to={`/ficha/${active.id}`} className="tap-head row between" aria-label={`Abrir a rotina ${active.name}`}>
             <span className="col" style={{ minWidth: 0 }}>
               <span className="display ellipsis" style={{ fontSize: 20 }}>

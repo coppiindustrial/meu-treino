@@ -51,20 +51,27 @@ function restoreScroll(y: number): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
-function Shell() {
+/**
+ * Rolagem entre telas: voltar (ex.: da tela do exercício para a lista) reabre no mesmo ponto; tela nova
+ * abre no topo; trocas dentro da mesma tela (abas no endereço, editar) não mexem na rolagem.
+ * Fica antes das telas na árvore para rodar antes delas: uma tela que rola sozinha ao abrir (o Calendário
+ * vai até o mês atual) tem a palavra final, mesmo quando já abre com os dados prontos.
+ */
+function ScrollManager() {
   const location = useLocation();
   const { pathname } = location;
   const navType = useNavigationType();
-  const navigate = useNavigate();
 
   // Guarda a rolagem da tela atual enquanto ela rola.
   const scrollKey = useRef(location.key);
+  const lastY = useRef(window.scrollY);
   useEffect(() => {
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
+        lastY.current = window.scrollY;
         scrollPositions.set(scrollKey.current, window.scrollY);
       });
     };
@@ -75,10 +82,11 @@ function Shell() {
     };
   }, []);
 
-  // Voltar (ex.: da tela do exercício para a lista) reabre no mesmo ponto; tela nova abre no topo.
-  // Trocas dentro da mesma tela (abas no endereço, editar) não mexem na rolagem.
   const lastPath = useRef(pathname);
   useLayoutEffect(() => {
+    // A entrada que fica para trás guarda onde a tela estava, mesmo sem ter rolado depois de mudar o
+    // endereço (ex.: tocar num dia do Calendário põe o dia no endereço; voltar do "adicionar treino" cai nele).
+    if (scrollKey.current !== location.key) scrollPositions.set(scrollKey.current, lastY.current);
     const samePath = lastPath.current === pathname;
     lastPath.current = pathname;
     scrollKey.current = location.key;
@@ -86,6 +94,14 @@ function Shell() {
     if (navType === 'POP' && saved !== undefined) return restoreScroll(saved);
     if (!samePath) window.scrollTo(0, 0);
   }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null;
+}
+
+function Shell() {
+  const location = useLocation();
+  const { pathname } = location;
+  const navigate = useNavigate();
 
   // Todos os links internos trocam de tela com animação (deslizar ou fade nas abas).
   useEffect(() => {
@@ -117,6 +133,7 @@ function Shell() {
   const tabs = isTabRoute(pathname);
   return (
     <>
+      <ScrollManager />
       {/* A chave pelo endereço faz a tela de erro sumir ao trocar de tela. */}
       <ErrorBoundary key={pathname}>
       <Routes>

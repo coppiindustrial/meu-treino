@@ -491,6 +491,15 @@ p {
   padding-inline: 20px;
 }
 
+/* Botão no fim do cartão ("Adicionar treino" da rotina ativa): vai até a borda de baixo, para o toque
+   acender a faixa inteira; mesma altura do cartão e o texto no mesmo lugar de antes. */
+.card.accent > .card-row-btn:last-child {
+  min-height: 60px;
+  margin-bottom: -16px;
+  padding-bottom: 12px;
+  border-radius: 0 0 11px 11px;
+}
+
 .workout-line {
   min-height: 62px;
   padding-block: 8px;

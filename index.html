@@ -15,7 +15,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>Meu Treino</title>
     <!-- Abertura: o logo sobe e o nome chega com as letras espaçadas e se juntando (cerca de 1 s).
-         O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora. -->
+         O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora.
+         Só deslocamento, opacidade e desfoque, que a placa de vídeo anima sozinha: não trava enquanto o app carrega. -->
     <style>
       @font-face {
         font-family: 'Bebas Neue';
@@ -39,6 +40,7 @@
         height: 64px;
         margin: -32px 0 0 -32px;
         color: #fff;
+        will-change: transform;
       }
       #splash .name {
         position: absolute;
@@ -52,13 +54,17 @@
         text-indent: 0.06em;
         text-align: center;
         white-space: nowrap;
+      }
+      #splash .name span {
+        display: inline-block;
         opacity: 0;
+        will-change: transform, opacity, filter;
       }
-      #splash.go .mark {
-        animation: splash-up 0.33s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+      #splash.still .mark {
+        transform: translateY(-24px);
       }
-      #splash.go .name {
-        animation: splash-name 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+      #splash.still .name span {
+        opacity: 1;
       }
       #splash.out {
         opacity: 0;
@@ -67,49 +73,37 @@
           opacity 0.15s ease-out,
           transform 0.15s ease-out;
       }
-      @keyframes splash-up {
-        to {
-          transform: translateY(-24px);
-        }
-      }
-      @keyframes splash-name {
-        from {
-          opacity: 0;
-          letter-spacing: 0.7em;
-          text-indent: 0.7em;
-          filter: blur(6px);
-        }
-        to {
-          opacity: 1;
-          letter-spacing: 0.06em;
-          text-indent: 0.06em;
-          filter: none;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #splash.go .mark,
-        #splash.go .name {
-          animation: none;
-        }
-        #splash .mark {
-          transform: translateY(-24px);
-        }
-        #splash .name {
-          opacity: 1;
-        }
-      }
     </style>
   </head>
   <body>
-    <div id="splash" aria-hidden="true"><!--splash-logo--><div class="name">COPPI GAINS</div></div>
+    <div id="splash" aria-hidden="true"><!--splash-logo--><div class="name"><span data-d="-5">C</span><span data-d="-4">O</span><span data-d="-3">P</span><span data-d="-2">P</span><span data-d="-1">I</span> <span data-d="1">G</span><span data-d="2">A</span><span data-d="3">I</span><span data-d="4">N</span><span data-d="5">S</span></div></div>
     <script>
       // A animação começa quando a fonte do nome está pronta (ela vem no próprio HTML, então é na hora).
+      // Cada letra sai do ponto onde estaria com as letras bem espaçadas (data-d: distância até o meio) e vem
+      // para o lugar, nítida; o logo sobe 24 px. Com "menos movimento" ligado no aparelho, já aparece pronto.
       (function () {
         var splash = document.getElementById('splash');
+        var mark = splash.querySelector('.mark');
+        var letters = splash.querySelectorAll('.name span');
+        var still = !mark || !mark.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var started = false;
         var go = function () {
-          if (splash.classList.contains('go')) return;
-          splash.classList.add('go');
+          if (started) return;
+          started = true;
           window.__splashAt = performance.now();
+          if (still) return splash.classList.add('still');
+          var timing = { duration: 330, delay: 120, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' };
+          mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], timing);
+          for (var i = 0; i < letters.length; i++) {
+            var d = Number(letters[i].getAttribute('data-d'));
+            letters[i].animate(
+              [
+                { opacity: 0, transform: 'translateX(' + d * 0.64 + 'em)', filter: 'blur(6px)' },
+                { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
+              ],
+              { duration: 420, delay: 120, easing: timing.easing, fill: 'both' },
+            );
+          }
         };
         if (document.fonts && document.fonts.load) document.fonts.load('38px "Bebas Neue"').then(go, go);
         setTimeout(go, 250);
