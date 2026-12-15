@@ -120,7 +120,7 @@ export function MuscleMultiPicker({ open, onClose, values, onChange, exclude }: 
           </div>
         </div>
       ))}
-      <button type="button" className="btn big block primary" onClick={onClose}>
+      <button type="button" className="btn cta block primary cta-gap" onClick={onClose}>
         Pronto
       </button>
     </Sheet>

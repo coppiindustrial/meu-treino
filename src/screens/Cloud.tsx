@@ -117,7 +117,7 @@ export function Cloud() {
             No painel do Supabase, em Project Settings → API Keys. Use a chave pública (“publishable” ou “anon public”). Nunca use a chave secreta (“secret” ou “service_role”).
           </span>
           {error && <p role="alert" style={{ color: 'var(--danger)', fontWeight: 700 }}>{error}</p>}
-          <button type="button" className="btn big primary block" onClick={saveConfig}>
+          <button type="button" className="btn cta primary block cta-gap" onClick={saveConfig}>
             Conectar
           </button>
         </>
@@ -141,10 +141,10 @@ export function Cloud() {
             <input className="input" type="password" autoComplete="current-password" value={password} placeholder="Sua senha" onChange={(e) => setPassword(e.target.value)} />
           </label>
           {error && <p role="alert" style={{ color: 'var(--danger)', fontWeight: 700 }}>{error}</p>}
-          <button type="button" className="btn big primary block" disabled={busy} onClick={() => auth('login')}>
+          <button type="button" className="btn cta primary block cta-gap" disabled={busy} onClick={() => auth('login')}>
             Entrar
           </button>
-          <button type="button" className="btn block" disabled={busy} onClick={() => auth('signup')}>
+          <button type="button" className="btn cta block soft" disabled={busy} onClick={() => auth('signup')}>
             Criar conta
           </button>
           {!isCloudFromEnv() && (

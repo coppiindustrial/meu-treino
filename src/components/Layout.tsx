@@ -4,13 +4,16 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useNow } from '../lib/hooks';
 import { deleteSession, getActiveSession } from '../lib/repo';
 import { useDialogs } from './Dialogs';
-import { useCardio } from './CardioTimer';
+import { cardioElapsed, useCardio } from './CardioTimer';
+import { formatDuration } from '../lib/cardio';
+import { mmss } from '../lib/format';
 import { useRest } from './RestTimer';
 import { isTabRoute, withTransition } from '../lib/nav';
 import { Icon, type IconName } from './Icon';
 import { GlassTabs } from './glassTabs';
 import { tick } from '../lib/touch';
 import { AppLogo } from './AppLogo';
+import { Ring } from './Ring';
 
 // A aba Treinos usa o logo do app no lugar de um ícone de linha.
 const TABS: { to: string; label: string; icon: IconName | 'logo' }[] = [
@@ -170,7 +173,20 @@ function elapsedText(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** Treino em andamento na parte de cima do menu de vidro (como o mini player do Música). */
+/** Anel de progresso da faixa do treino (descanso ou cardio), com o que vai no meio. */
+function StripRing({ frac, tone = 'accent', children }: { frac: number; tone?: 'accent' | 'success'; children?: ReactNode }) {
+  return (
+    <Ring size={44} stroke={3.5} frac={frac} tone={tone}>
+      {children}
+    </Ring>
+  );
+}
+
+/**
+ * Treino em andamento na parte de cima do menu de vidro (como o mini player do Música). Enquanto descansa
+ * ou com o cronômetro do cardio rodando, a própria faixa mostra o tempo (com anel), no lugar de uma barra a
+ * mais em cima dela.
+ */
 function SessionStrip() {
   const session = useLiveQuery(() => getActiveSession(), []);
   const now = useNow(1000);
@@ -179,6 +195,84 @@ function SessionStrip() {
   const cardio = useCardio();
   if (!session) return null;
   const elapsed = session.startedAt ? (now - session.startedAt) / 1000 : 0;
+  const sub = `${session.title} · ${elapsedText(elapsed)}`;
+  const openUp = (
+    <Link to="/sessao" className="glass circle" aria-label="Abrir o treino">
+      <Icon name="up" size={22} stroke={2.4} />
+    </Link>
+  );
+
+  // Descansando: anel com o tempo que falta, +15 e pular.
+  if (rest.endsAt) {
+    const left = Math.max(0, (rest.endsAt - now) / 1000);
+    return (
+      <div className="session-strip timing" role="timer" aria-live="off">
+        <Link to="/sessao" className="session-strip-main" aria-label={`Descanso: faltam ${mmss(left)}. Abrir o treino`}>
+          <StripRing frac={rest.total > 0 ? left / rest.total : 0}>{mmss(left)}</StripRing>
+          <span className="strip-lines">
+            <span className="strip-title">Descanso</span>
+            <span className="strip-sub ellipsis">{sub}</span>
+          </span>
+        </Link>
+        <button type="button" className="glass circle strip-txt" aria-label="Mais 15 segundos" onClick={() => rest.add(15)}>
+          +15
+        </button>
+        <button type="button" className="glass circle" aria-label="Pular o descanso" onClick={rest.stop}>
+          <Icon name="skip" size={19} stroke={2.4} />
+        </button>
+        {openUp}
+      </div>
+    );
+  }
+
+  // O descanso acabou agora: anel cheio com ✓ e a próxima série, por alguns segundos.
+  if (rest.done) {
+    return (
+      <div className="session-strip timing" role="status">
+        <Link to="/sessao" className="session-strip-main" onClick={rest.dismiss} aria-label="Descanso acabou. Abrir o treino">
+          <StripRing frac={1}>
+            <Icon name="check" size={18} stroke={3.2} />
+          </StripRing>
+          <span className="strip-lines">
+            <span className="strip-title">Descanso acabou</span>
+            <span className="strip-sub ellipsis">{rest.done.line ?? 'Hora da próxima série'}</span>
+          </span>
+        </Link>
+        {openUp}
+      </div>
+    );
+  }
+
+  // Cronômetro do cardio: tempo (e a meta), pausar/continuar.
+  if (cardio.state) {
+    const st = cardio.state;
+    const secs = Math.floor(cardioElapsed(st, now) / 1000);
+    const running = st.startedAt !== null;
+    const target = st.targetSecs;
+    return (
+      <div className="session-strip timing" role="timer" aria-live="off">
+        <Link to="/sessao" className="session-strip-main" aria-label={`${st.label}: ${formatDuration(secs) || '0:00'}. Abrir o treino`}>
+          <StripRing frac={target ? secs / target : running ? 1 : 0} tone={st.alerted ? 'success' : 'accent'}>
+            <Icon name={running ? 'clock' : 'pause'} size={17} stroke={2.4} />
+          </StripRing>
+          <span className="strip-lines">
+            <span className="strip-title tnum">
+              {formatDuration(secs) || '0:00'}
+              {target ? <small> de {formatDuration(target)}</small> : null}
+              {!running ? <small> · pausado</small> : null}
+            </span>
+            <span className="strip-sub ellipsis">
+              {st.label} · {sub}
+            </span>
+          </span>
+        </Link>
+        <button type="button" className="glass circle" aria-label={running ? 'Pausar o cronômetro' : 'Continuar o cronômetro'} onClick={running ? cardio.pause : cardio.resume}>
+          <Icon name={running ? 'pause' : 'play'} size={18} stroke={2.6} />
+        </button>
+        {openUp}
+      </div>
+    );
+  }
   const discard = async () => {
     const ok = await confirm({
       title: 'Descartar este treino?',

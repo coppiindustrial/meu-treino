@@ -85,6 +85,12 @@ const PATHS: Record<string, ReactNode> = {
   ),
   pause: <path d="M8 5v14M16 5v14" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none" />,
+  skip: (
+    <>
+      <path d="M5.5 5.5v13l10-6.5z" fill="currentColor" stroke="none" />
+      <path d="M18.5 5.5v13" />
+    </>
+  ),
   playCircle: (
     <>
       <circle cx="12" cy="12" r="9" />

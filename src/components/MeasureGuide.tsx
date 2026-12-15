@@ -224,7 +224,7 @@ export function MeasureGuideSheet({ measure, name, onClose }: { measure: string 
             <li>Meça sempre no mesmo horário, de preferência de manhã, antes de treinar.</li>
             <li>Nos dois lados do corpo, meça cada lado separado.</li>
           </ul>
-          <button type="button" className="btn primary block" onClick={onClose}>
+          <button type="button" className="btn cta primary block cta-gap" onClick={onClose}>
             Entendi
           </button>
         </div>

@@ -107,35 +107,35 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       {children}
       <Sheet open={!!confirmState} onClose={() => closeConfirm(false)} title={confirmState?.title} hideClose center>
         {confirmState?.message && <p className="sheet-message">{confirmState.message}</p>}
-        <div className="stack">
+        <div className="cta-stack">
           <button
             type="button"
-            className={`btn big block ${confirmState?.danger ? 'danger-solid' : 'primary'}`}
+            className={`btn cta block ${confirmState?.danger ? 'danger-solid' : 'primary'}`}
             onClick={() => closeConfirm(true)}
           >
             {confirmState?.confirmLabel ?? 'Confirmar'}
           </button>
-          <button type="button" className="btn big block soft" onClick={() => closeConfirm(false)}>
+          <button type="button" className="btn cta block soft" onClick={() => closeConfirm(false)}>
             {confirmState?.cancelLabel ?? 'Cancelar'}
           </button>
         </div>
       </Sheet>
       <Sheet open={!!chooseState} onClose={() => closeChoose(null)} title={chooseState?.title} hideClose center>
         {chooseState?.message && <p className="sheet-message">{chooseState.message}</p>}
-        <div className="stack">
+        <div className="cta-stack">
           {chooseState?.options.map((o, i) => (
-            <button key={o.key} type="button" className={`btn big block ${i === 0 ? 'primary' : 'soft'}`} onClick={() => closeChoose(o.key)}>
+            <button key={o.key} type="button" className={`btn cta block ${i === 0 ? 'primary' : 'soft'}`} onClick={() => closeChoose(o.key)}>
               {o.label}
             </button>
           ))}
-          <button type="button" className="btn big block soft" onClick={() => closeChoose(null)}>
+          <button type="button" className="btn cta block soft" onClick={() => closeChoose(null)}>
             {chooseState?.cancelLabel ?? 'Cancelar'}
           </button>
         </div>
       </Sheet>
       <Sheet open={!!promptState} onClose={() => closePrompt(null)} title={promptState?.title} center>
         <form
-          className="stack"
+          className="sheet-form"
           onSubmit={(e) => {
             e.preventDefault();
             closePrompt(promptValue);
@@ -160,7 +160,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
               onChange={(e) => setPromptValue(e.target.value)}
             />
           </label>
-          <button type="submit" className="btn big block primary">
+          <button type="submit" className="btn cta block primary">
             {promptState?.confirmLabel ?? 'Salvar'}
           </button>
         </form>

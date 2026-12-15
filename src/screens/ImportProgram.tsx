@@ -165,7 +165,7 @@ export function ImportProgram() {
           </span>
           <textarea className="textarea import-text" value={text} placeholder={PLACEHOLDER} onChange={(e) => setText(e.target.value)} />
         </label>
-        <button type="button" className="btn primary block" disabled={!text.trim() || !ready} onClick={read}>
+        <button type="button" className="btn cta primary block cta-gap" disabled={!text.trim() || !ready} onClick={read}>
           Ler treino
         </button>
       </main>

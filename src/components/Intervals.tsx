@@ -65,7 +65,7 @@ export function IntervalConfigButtons({
             </div>
             <button
               type="button"
-              className="btn primary block"
+              className="btn cta primary block cta-gap"
               onClick={() => {
                 onChange(draft);
                 setEditing(null);
@@ -168,7 +168,7 @@ export function TirosRunner({ itemId, config, onFinished }: { itemId: string; co
     return (
       <button
         type="button"
-        className="btn primary block"
+        className="btn cta primary block"
         onClick={() => {
           unlockAudio();
           beep(2);

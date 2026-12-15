@@ -237,12 +237,12 @@ function SetWheelBody({ unit, load, loadStart, reps, range: isRange, canClear, o
           )}
         </WheelGroup>
       </div>
-      <div className="stack">
-        <button type="button" className="btn big block primary" onClick={save}>
+      <div className="cta-stack">
+        <button type="button" className="btn cta block primary" onClick={save}>
           Salvar
         </button>
         {canClear && (
-          <button type="button" className="btn big block soft" onClick={clear}>
+          <button type="button" className="btn cta block soft" onClick={clear}>
             Limpar
           </button>
         )}

@@ -203,7 +203,7 @@ export function ReorderScreen({
       <ReorderHint remove={`tira o ${noun}`} />
       <ReorderList entries={entries} order={order} onOrder={setOrder} lead={lead} />
       <div className="dock">
-        <button type="button" className="btn primary block" onClick={() => onDone(order)}>
+        <button type="button" className="btn cta primary block" onClick={() => onDone(order)}>
           Concluído
         </button>
       </div>

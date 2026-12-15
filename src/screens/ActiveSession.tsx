@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
@@ -10,6 +10,7 @@ import { EmptyState, LoadingScreen } from '../components/Layout';
 import { ExerciseThumb } from '../components/Media';
 import { cardioElapsed, useCardio, useCardioNow } from '../components/CardioTimer';
 import { useRest } from '../components/RestTimer';
+import { Ring } from '../components/Ring';
 import { IntervalConfigButtons, intervalTotal, TirosRunner } from '../components/Intervals';
 import { RestSheet, SetRow, SetTypeSheet, UniChip } from '../components/SetRow';
 import { ReorderHint, ReorderList, type ReorderEntry } from '../components/ReorderScreen';
@@ -18,7 +19,7 @@ import { LogPills } from '../components/LogPills';
 import { Sheet, useSheetDismiss } from '../components/Sheet';
 import { formatDuration, isCardio, logTypeName } from '../lib/cardio';
 import { db } from '../lib/db';
-import { setLabels } from '../lib/equipment';
+import { loadText, setLabels } from '../lib/equipment';
 import { exerciseOrMissing, useExercises } from '../lib/exercises';
 import { num, pad2 } from '../lib/format';
 import { useNow, useStatusBarColor, useWakeLock } from '../lib/hooks';
@@ -111,7 +112,10 @@ export function ActiveSession() {
       return;
     }
     const seconds = restOf(it);
-    if (seconds > 0) rest.start(seconds, nextText(it, index));
+    if (seconds > 0) {
+      const n = nextInfo(it, index);
+      rest.start(seconds, n.push, n.line);
+    }
   };
 
   /** Cronômetro do cardio concluído: grava o tempo na série, marca como feita e abre o km para digitar. */
@@ -134,11 +138,23 @@ export function ActiveSession() {
     return removeSet(itemId, index);
   };
 
-  /** Texto do aviso de fim do descanso: a próxima série deste exercício ou o próximo exercício. */
-  const nextText = (it: SessionItem, index: number): string => {
-    if (it.sets.some((x, j) => j !== index && !x.done)) return `Próxima série: ${exerciseOrMissing(map, it.exerciseId).name}`;
+  /**
+   * Fim do descanso: o texto do aviso do iPhone (`push`) e a linha do aviso no app (`line`, com o exercício,
+   * a série e a carga), da próxima série deste exercício ou do próximo exercício.
+   */
+  const nextInfo = (it: SessionItem, index: number): { push: string; line: string | null } => {
+    const lineOf = (x: SessionItem, j: number) => {
+      const s = x.sets[j];
+      const label = setLabels(x.sets.map((y) => y.type))[j];
+      const load = s.load ?? s.prevLoad ?? null;
+      const loadPart = load && !isCardio(x.logType) ? ` · ${loadText(load, x.unit)}` : '';
+      return `${exerciseOrMissing(map, x.exerciseId).name} · série ${label}${loadPart}`;
+    };
+    const j = it.sets.findIndex((x, k) => k !== index && !x.done);
+    if (j >= 0) return { push: `Próxima série: ${exerciseOrMissing(map, it.exerciseId).name}`, line: lineOf(it, j) };
     const next = items.find((x) => x.id !== it.id && !x.done && x.sets.some((y) => !y.done));
-    return next ? `Próximo exercício: ${exerciseOrMissing(map, next.exerciseId).name}` : 'Hora de continuar o treino.';
+    if (!next) return { push: 'Hora de continuar o treino.', line: null };
+    return { push: `Próximo exercício: ${exerciseOrMissing(map, next.exerciseId).name}`, line: lineOf(next, next.sets.findIndex((y) => !y.done)) };
   };
 
   const finish = async () => {
@@ -563,40 +579,72 @@ function CardioPanel({ item, label, onFinish }: { item: SessionItem; label: stri
     );
   }
 
+  return <CardioRun item={item} now={now} onFinish={onFinish} />;
+}
+
+/**
+ * Cronômetro rodando, no exercício: anel que enche até a meta com o tempo no meio, pausar à esquerda e
+ * concluir à direita. Enquanto ele está à vista, a pílula do cardio embaixo some (marca no <html>).
+ */
+function CardioRun({ item, now, onFinish }: { item: SessionItem; now: number; onFinish: () => void }) {
+  const timer = useCardio();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const root = document.documentElement;
+    // Desconta o topo fixo do treino e a parte de baixo, onde fica a pílula.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) root.dataset.cardioCard = 'on';
+        else delete root.dataset.cardioCard;
+      },
+      { rootMargin: '-120px 0px -90px 0px', threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      delete root.dataset.cardioCard;
+    };
+  }, []);
+
+  const st = timer.state;
+  if (!st) return null;
   const running = st.startedAt !== null;
   const secs = Math.floor(cardioElapsed(st, now) / 1000);
   const target = st.targetSecs;
-  const frac = target ? Math.min(1, secs / target) : 0;
+  // Sem meta, o anel dá uma volta por minuto (como um cronômetro).
+  const frac = target ? secs / target : (secs % 60) / 60;
+  const serie = item.sets.length > 1 ? `Série ${st.setIndex + 1} · ` : '';
+  const status = st.alerted
+    ? 'Meta atingida · continua contando'
+    : !running
+      ? 'Pausado'
+      : target && secs < target
+        ? `Faltam ${formatDuration(target - secs)}`
+        : 'Contando';
   return (
-    <div className="cardio-run" role="timer" aria-live="off">
-      {st.alerted && target && (
-        <div className="cardio-reached">
-          <Icon name="bell" size={18} color="var(--success)" />
-          <span>{formatDuration(target)} atingido. Continua contando até você concluir.</span>
-        </div>
-      )}
-      <span className="cardio-time">{formatDuration(secs) || '0:00'}</span>
-      <span className="tiny muted">
-        {item.sets.length > 1 ? `Série ${st.setIndex + 1}` : 'Série'}
-        {target ? (secs < target ? ` · meta ${formatDuration(target)} · faltam ${formatDuration(target - secs)}` : ` · meta ${formatDuration(target)}`) : ''}
-        {running ? '' : ' · pausado'}
-      </span>
-      {target ? (
-        <span className="cardio-track" aria-hidden="true">
-          <span className={`cardio-fill ${st.alerted ? 'reached' : ''}`} style={{ transform: `scaleX(${frac})` }} />
-        </span>
-      ) : null}
-      <div className="cardio-actions">
-        <button type="button" className="btn soft" onClick={running ? timer.pause : timer.resume}>
-          <Icon name={running ? 'pause' : 'play'} size={18} /> {running ? 'Pausar' : 'Continuar'}
+    <div className="cardio-run" role="timer" aria-live="off" ref={ref}>
+      <div className="cardio-row">
+        <button type="button" className="glass circle cardio-side" onClick={running ? timer.pause : timer.resume} aria-label={running ? 'Pausar' : 'Continuar'}>
+          <Icon name={running ? 'pause' : 'play'} size={22} stroke={2.6} />
         </button>
-        <button type="button" className="btn primary" onClick={onFinish}>
-          <Icon name="check" size={18} stroke={3} /> Concluir
+        <Ring size={104} stroke={7} frac={frac} tone={st.alerted ? 'success' : 'accent'} className={`cardio-ring${target ? '' : ' free'}`}>
+          <span className="cardio-time">{formatDuration(secs) || '0:00'}</span>
+          <span className="cardio-of">{target ? `de ${formatDuration(target)}` : 'sem meta'}</span>
+        </Ring>
+        <button type="button" className="pill-primary cardio-side" onClick={onFinish} aria-label="Concluir a série">
+          <Icon name="check" size={24} stroke={3} />
         </button>
       </div>
-      <button type="button" className="cardio-cancel tiny muted" onClick={timer.cancel}>
-        Cancelar sem salvar
-      </button>
+      <span className="cardio-foot">
+        {serie}
+        {status} ·{' '}
+        <button type="button" className="cardio-cancel" onClick={timer.cancel} aria-label="Cancelar sem salvar">
+          Cancelar
+        </button>
+      </span>
     </div>
   );
 }

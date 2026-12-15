@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatDuration } from '../lib/cardio';
 import { db } from '../lib/db';
 import { cancelCardioPush, scheduleCardioPush } from '../lib/push';
 import { beep, unlockAudio } from '../lib/sound';
 import { Icon } from './Icon';
+import { Ring } from './Ring';
 
 /**
  * Cronômetro do cardio (bicicleta, esteira...): conta o tempo de uma série, avisa ao chegar na meta
@@ -189,29 +190,51 @@ export function useCardioNow(running: boolean): number {
   return now;
 }
 
-/** Barra fixa embaixo (como a do descanso): o tempo do cardio à vista de qualquer tela. */
+/**
+ * Pílula de vidro embaixo com o tempo do cardio: anel com a seta (na tela do treino, rola de volta até o
+ * cronômetro; em outra tela, abre o treino), o tempo e pausar. Na tela do treino só aparece quando o
+ * cronômetro do exercício está fora de vista; nas abas, o tempo fica na faixa do treino.
+ */
 function CardioBar() {
   const { state, pause, resume } = useCardio();
   const now = useCardioNow(!!state && state.startedAt !== null);
+  const { pathname } = useLocation();
   if (!state) return null;
-  const secs = cardioElapsed(state, now) / 1000;
+  const secs = Math.floor(cardioElapsed(state, now) / 1000);
   const running = state.startedAt !== null;
-  const frac = state.targetSecs ? Math.min(1, secs / state.targetSecs) : 0;
+  const frac = state.targetSecs ? secs / state.targetSecs : (secs % 60) / 60;
+  const inner = (
+    <>
+      <Ring size={40} stroke={3.5} frac={frac} tone={state.alerted ? 'success' : 'accent'} className={state.targetSecs ? '' : 'free'}>
+        <Icon name="up" size={18} stroke={2.6} />
+      </Ring>
+      <span className="col" style={{ minWidth: 0 }}>
+        <span className="cardio-bar-time">{formatDuration(secs) || '0:00'}</span>
+        <span className="tiny muted ellipsis">
+          {state.label}
+          {state.alerted ? ' · meta atingida' : running ? '' : ' · pausado'}
+        </span>
+      </span>
+    </>
+  );
   return (
     <div className={`rest-bar cardio-bar ${state.alerted ? 'reached' : ''}`} role="timer" aria-live="off">
-      {state.targetSecs ? <span className="rest-progress" aria-hidden="true" style={{ transform: `scaleX(${frac})` }} /> : null}
-      <Link to="/sessao" className="row grow" style={{ gap: 10, minWidth: 0, color: 'inherit' }} aria-label={`Abrir o treino: ${state.label}`}>
-        <Icon name="clock" size={22} />
-        <span className="col" style={{ minWidth: 0 }}>
-          <span className="tiny muted ellipsis">
-            {state.label}
-            {state.alerted ? ' · meta atingida' : running ? '' : ' · pausado'}
-          </span>
-          <span className="rest-time">{formatDuration(Math.floor(secs)) || '0:00'}</span>
-        </span>
-      </Link>
-      <button type="button" className="btn small soft" onClick={running ? pause : resume} aria-label={running ? 'Pausar o cronômetro' : 'Continuar o cronômetro'}>
-        <Icon name={running ? 'pause' : 'play'} size={18} />
+      {pathname === '/sessao' ? (
+        <button
+          type="button"
+          className="cardio-bar-main"
+          aria-label={`Voltar ao cronômetro: ${state.label}`}
+          onClick={() => document.querySelector('.cardio-run')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        >
+          {inner}
+        </button>
+      ) : (
+        <Link to="/sessao" className="cardio-bar-main" aria-label={`Abrir o treino: ${state.label}`}>
+          {inner}
+        </Link>
+      )}
+      <button type="button" className="glass circle" onClick={running ? pause : resume} aria-label={running ? 'Pausar o cronômetro' : 'Continuar o cronômetro'}>
+        <Icon name={running ? 'pause' : 'play'} size={18} stroke={2.6} />
       </button>
     </div>
   );

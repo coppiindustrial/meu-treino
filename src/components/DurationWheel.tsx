@@ -223,12 +223,12 @@ export function DurationSheet({
           <Wheel values={SECONDS} index={at % 60} unit="seg" label="Segundos" onChange={(i) => (sec.current = i)} onTapCurrent={() => startTyping(secIn)} />
         </WheelGroup>
       </div>
-      <div className="stack">
-        <button type="button" className="btn big block primary" onClick={done}>
+      <div className="cta-stack">
+        <button type="button" className="btn cta block primary" onClick={done}>
           Pronto
         </button>
         {canClear && (
-          <button type="button" className="btn big block soft" onClick={() => onDone(null)}>
+          <button type="button" className="btn cta block soft" onClick={() => onDone(null)}>
             Limpar
           </button>
         )}
