@@ -82,9 +82,11 @@ export function TrendChart({
   const values = points.flatMap((p) => [p.value, lowOf(p)]);
   let min = Math.min(...values);
   let max = Math.max(...values);
+  // Um valor só (ou todos iguais): folga de 10% para cada lado, para o eixo não virar 1.309 / 1.310 / 1.311.
   if (min === max) {
-    min -= 1;
-    max += 1;
+    const pad = Math.max(1, Math.abs(min) * 0.1);
+    min -= pad;
+    max += pad;
   }
   const base = unit || 1;
   const step = Math.max(unit, niceStep((max - min) / base) * base);

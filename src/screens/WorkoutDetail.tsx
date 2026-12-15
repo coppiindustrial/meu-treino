@@ -9,7 +9,7 @@ import { ExerciseThumb } from '../components/Media';
 import { MuscleBadge } from '../components/MuscleBadge';
 import { IntervalConfigButtons, intervalTotal } from '../components/Intervals';
 import { LogPills } from '../components/LogPills';
-import { PlannedSetRow, RepModeSheet, RestSheet, SetTypeSheet, UniChip } from '../components/SetRow';
+import { PlannedSetRow, RepModeSheet, RestSheet, SetTypeSheet, UniChip, ViewSetRow } from '../components/SetRow';
 import { SwipeRow } from '../components/SwipeRow';
 import { LongPressSort } from '../components/LongPressSort';
 import { formatDuration, isCardio, logTypeName } from '../lib/cardio';
@@ -64,6 +64,22 @@ function writeSnap(id: string, snap: WorkoutSnapshot | null): void {
     else sessionStorage.removeItem(snapKey(id));
   } catch {
     // sem armazenamento: o Cancelar só sai da edição
+  }
+}
+
+const VIEW_KEY = 'mt.wkView';
+function readView(): string | null {
+  try {
+    return localStorage.getItem(VIEW_KEY);
+  } catch {
+    return null;
+  }
+}
+function saveView(v: string): void {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    // sem armazenamento: vale só nesta visita
   }
 }
 
@@ -122,6 +138,11 @@ export function WorkoutDetail() {
     return { workout, program, items, runs };
   }, [workoutId]);
 
+  const [view, setView] = useState<'lista' | 'series'>(() => (readView() === 'series' ? 'series' : 'lista'));
+  const pickView = (v: 'lista' | 'series') => {
+    setView(v);
+    saveView(v);
+  };
   const [name, setName] = useState('');
   const [letter, setLetter] = useState('');
   // Bolinhas das letras, abertas ao tocar no quadradinho da letra.
@@ -306,15 +327,25 @@ export function WorkoutDetail() {
           </div>
           <WorkoutTrend runs={runs} />
           {items.length > 0 && (
-            <span className="small muted routine-totals">
-              <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
-              {avgMinutes !== null && (
-                <>
-                  {' '}
-                  · <b>~{duration(avgMinutes)}</b>
-                </>
-              )}
-            </span>
+            <div className="routine-totals-row">
+              <span className="small muted routine-totals">
+                <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
+                {avgMinutes !== null && (
+                  <>
+                    {' '}
+                    · <b>~{duration(avgMinutes)}</b>
+                  </>
+                )}
+              </span>
+              <div className="view-seg" role="group" aria-label="Ver os exercícios em">
+                <button type="button" className={view === 'lista' ? 'on' : ''} aria-pressed={view === 'lista'} onClick={() => pickView('lista')}>
+                  Lista
+                </button>
+                <button type="button" className={view === 'series' ? 'on' : ''} aria-pressed={view === 'series'} onClick={() => pickView('series')}>
+                  Séries
+                </button>
+              </div>
+            </div>
           )}
         </div>
       ) : (
@@ -355,41 +386,49 @@ export function WorkoutDetail() {
 
       {!editing ? (
         <div className="routine-rows">
-          {/* Segurar e arrastar muda a ordem; deslizar para o lado remove. Superset: faixa roxa na linha. */}
-          <LongPressSort className="tight" ids={items.map((it) => it.id)} onReorder={(ids) => void reorderWorkoutItems(workout.id, ids)}>
-            {(id) => {
-              const it = items.find((x) => x.id === id)!;
-              const ex = exerciseOrMissing(map, it.exerciseId);
-              const ss = inSuperset.has(it.id);
-              return (
-                <SwipeRow label="Remover" onDelete={() => removeItem(it)}>
-                  <div className={`ex-row ${ss ? 'ss' : ''}`}>
-                    {/* Foto e nome abrem o exercício; o ⋮ abre o mesmo menu do Editar. */}
-                    <Link to={`/exercicio/${it.exerciseId}`} className="ex-row-link" draggable={false}>
-                      <span className="ex-photo">
-                        <ExerciseThumb exercise={ex} />
-                        <MuscleBadge primary={ex.primary} secondary={ex.secondary} />
-                      </span>
-                      <span className="col grow" style={{ minWidth: 0 }}>
-                        <span className="ex-row-name">
-                          {ex.name}
-                          {ss && <span className="ss-tag">Superset</span>}
+          {view === 'series' ? (
+            <div className="view-cards">
+              {items.map((it) => (
+                <ViewCard key={it.id} item={it} workout={workout} ex={exerciseOrMissing(map, it.exerciseId)} superset={inSuperset.has(it.id)} onMenu={() => setItemMenu(it.id)} />
+              ))}
+            </div>
+          ) : (
+            /* Segurar e arrastar muda a ordem; deslizar para o lado remove. Superset: faixa roxa na linha. */
+            <LongPressSort className="tight" ids={items.map((it) => it.id)} onReorder={(ids) => void reorderWorkoutItems(workout.id, ids)}>
+              {(id) => {
+                const it = items.find((x) => x.id === id)!;
+                const ex = exerciseOrMissing(map, it.exerciseId);
+                const ss = inSuperset.has(it.id);
+                return (
+                  <SwipeRow label="Remover" onDelete={() => removeItem(it)}>
+                    <div className={`ex-row ${ss ? 'ss' : ''}`}>
+                      {/* Foto e nome abrem o exercício; o ⋮ abre o mesmo menu do Editar. */}
+                      <Link to={`/exercicio/${it.exerciseId}`} className="ex-row-link" draggable={false}>
+                        <span className="ex-photo">
+                          <ExerciseThumb exercise={ex} />
+                          <MuscleBadge primary={ex.primary} secondary={ex.secondary} />
                         </span>
-                        <span className="small muted">
-                          {itemSummary(it, ex.logType, ex.unit)}
-                          {(it.logType ?? ex.logType) !== 'tiros' ? ` · descanso ${restText(it.restSeconds ?? workout.restSeconds)}` : ''}
+                        <span className="col grow" style={{ minWidth: 0 }}>
+                          <span className="ex-row-name">
+                            {ex.name}
+                            {ss && <span className="ss-tag">Superset</span>}
+                          </span>
+                          <span className="small muted">
+                            {itemSummary(it, ex.logType, ex.unit)}
+                            {(it.logType ?? ex.logType) !== 'tiros' ? ` · descanso ${restText(it.restSeconds ?? workout.restSeconds)}` : ''}
+                          </span>
+                          {it.note ? <span className="chip method">{it.note}</span> : null}
                         </span>
-                        {it.note ? <span className="chip method">{it.note}</span> : null}
-                      </span>
-                    </Link>
-                    <button type="button" className="ex-row-more" aria-label={`Opções de ${ex.name}`} onClick={() => setItemMenu(it.id)}>
-                      <Icon name="moreV" size={22} />
-                    </button>
-                  </div>
-                </SwipeRow>
-              );
-            }}
-          </LongPressSort>
+                      </Link>
+                      <button type="button" className="ex-row-more" aria-label={`Opções de ${ex.name}`} onClick={() => setItemMenu(it.id)}>
+                        <Icon name="moreV" size={22} />
+                      </button>
+                    </div>
+                  </SwipeRow>
+                );
+              }}
+            </LongPressSort>
+          )}
           {items.length > 0 && (
             <div className="dock">
               <button type="button" className="btn primary block" onClick={start}>
@@ -451,6 +490,70 @@ export function WorkoutDetail() {
       />
 
     </main>
+  );
+}
+
+/** Um exercício na visão "Séries" da tela do treino: foto, nome, descanso e as séries, só para ver. */
+function ViewCard({ item, workout, ex, superset, onMenu }: { item: WorkoutItem; workout: Workout; ex: ExerciseView; superset: boolean; onMenu: () => void }) {
+  const mode = repModeOf(item);
+  const labels = setLabels(item.sets.map((s) => s.type));
+  const unitLabel = ex.unit === 'placa' ? 'Placa' : ex.unit;
+  const logType = item.logType ?? ex.logType;
+  const distUnit = item.distUnit ?? ex.distUnit;
+  const cardio = isCardio(logType);
+  const lastItem = useLiveQuery(() => lastDoneFor(item.exerciseId), [item.exerciseId]);
+  const prevs = prevSetsFor(item.sets, lastItem);
+  return (
+    <section className="view-card">
+      <div className="view-head">
+        <Link to={`/exercicio/${item.exerciseId}`} className="view-head-link">
+          <span className="ex-avatar">
+            <ExerciseThumb exercise={ex} />
+          </span>
+          <span className="col grow" style={{ minWidth: 0, gap: 2 }}>
+            <span className="view-name">
+              {ex.name}
+              {superset && <span className="ss-tag">Superset</span>}
+            </span>
+            <span className="small muted view-sub">
+              {logType === 'tiros' ? (
+                itemSummary(item, ex.logType, ex.unit)
+              ) : (
+                <>
+                  <Icon name="timer" size={14} /> Descanso {restText(item.restSeconds ?? workout.restSeconds)}
+                </>
+              )}
+            </span>
+          </span>
+        </Link>
+        <button type="button" className="icon-btn ghost" aria-label={`Opções de ${ex.name}`} onClick={onMenu}>
+          <Icon name="more" />
+        </button>
+      </div>
+      {item.note ? <span className="chip method">{item.note}</span> : null}
+      {logType !== 'tiros' && item.sets.length > 0 && (
+        <div className="sets">
+          {cardio ? (
+            <div className={`set-row head plan ${logType === 'tempo' ? 'c-t' : 'c-tk'}`}>
+              <span style={{ textAlign: 'center' }}>Série</span>
+              <span style={{ textAlign: 'center' }}>Anterior</span>
+              {logType === 'tempo_km' && <span style={{ textAlign: 'center' }}>Meta {distUnit}</span>}
+              <span style={{ textAlign: 'center' }}>Meta tempo</span>
+            </div>
+          ) : (
+            <div className="set-row head plan">
+              <span style={{ textAlign: 'center' }}>Série</span>
+              <span style={{ textAlign: 'center' }}>Anterior</span>
+              <span style={{ textAlign: 'center' }}>{unitLabel}</span>
+              <span style={{ textAlign: 'center' }}>Reps</span>
+            </div>
+          )}
+          {item.sets.map((s, i) => (
+            <ViewSetRow key={i} label={labels[i]} set={s} prev={prevs[i]} unit={ex.unit} repMode={mode} logType={logType} distUnit={distUnit} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -694,9 +797,9 @@ const RUN_METRICS: (TrendMetric & { value: (r: WorkoutRun) => number | null })[]
 /** Gráfico do progresso deste treino (as vezes em que foi feito), compacto, com a escolha da métrica embaixo. */
 function WorkoutTrend({ runs }: { runs: WorkoutRun[] }) {
   const [metricName, setMetricName] = useState('Volume');
-  // Só as métricas com algum valor (ex.: sem volume num treino só de cardio).
-  const metrics = RUN_METRICS.filter((m) => runs.some((r) => m.value(r) !== null));
-  if (metrics.length === 0) return null;
+  // Só as métricas com algum valor; nunca feito, todas (o gráfico aparece vazio, com "Ainda sem dados").
+  const withData = RUN_METRICS.filter((m) => runs.some((r) => m.value(r) !== null));
+  const metrics = withData.length ? withData : RUN_METRICS;
   const metric = metrics.find((m) => m.name === metricName) ?? metrics[0];
   const points = runs.flatMap((r) => {
     const v = metric.value(r);

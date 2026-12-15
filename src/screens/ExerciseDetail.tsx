@@ -541,16 +541,12 @@ function Records({ ex, cardio, points }: { ex: ExerciseView; cardio: boolean; po
       </span>
       <div className="list-group">
         {rows.map((r) => (
-          <div key={r.name} className="list-item" style={{ minHeight: 56 }}>
-            <span className="col grow" style={{ gap: 1 }}>
+          <div key={r.name} className="list-item rec-row">
+            <span className="col grow" style={{ gap: 2 }}>
               <span>{r.name}</span>
-              <span className="tiny muted" style={{ fontWeight: 500 }}>
-                {r.note}
-              </span>
+              <span className="rec-note">{r.note}</span>
             </span>
-            <span className="tnum" style={{ fontWeight: 600 }}>
-              {r.value}
-            </span>
+            <span className="rec-value tnum">{r.value}</span>
           </div>
         ))}
       </div>

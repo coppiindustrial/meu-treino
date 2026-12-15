@@ -4049,6 +4049,146 @@ body:has(.session-strip) .rest-bar {
   gap: 8px;
 }
 
+/* Recordes pessoais: nome em peso normal, detalhe em cinza e só o valor forte. */
+.list-item.rec-row {
+  min-height: 56px;
+  font-weight: 400;
+}
+
+.rec-row .rec-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rec-row .rec-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Gráfico sem pontos (treino nunca feito ou nada no período): as linhas de fundo e o aviso no meio. */
+.trend-empty {
+  position: relative;
+}
+
+.trend-empty svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.trend-empty line {
+  stroke: #2c2c2e;
+}
+
+.trend-empty > span {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 10px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Totais do treino e, à direita, a chave "Lista | Séries". */
+.routine-totals-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.view-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  height: 30px;
+  padding: 2px;
+  border-radius: 15px;
+  background: var(--tag-bg);
+  box-sizing: border-box;
+}
+
+.view-seg > button {
+  padding: 0 12px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.view-seg > button.on {
+  background: #3a3a3c;
+  color: var(--text);
+}
+
+/* Visão "Séries": cada exercício com foto, nome, descanso e as séries só de ver (sem caixas). */
+.view-cards {
+  display: flex;
+  flex-direction: column;
+}
+
+.view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+}
+
+.view-card + .view-card {
+  border-top: 0.5px solid var(--border);
+}
+
+.view-card:first-child {
+  padding-top: 4px;
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-head-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.view-name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.view-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.set-row.view .set-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.set-row.view .set-value {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Totais do treino (exercícios · séries · duração média), numa linha em cima da lista. */
 .routine-totals b {
   color: var(--text);
@@ -7010,11 +7150,11 @@ html.vt-running .hist-month-head {
   padding-bottom: 5px;
 }
 
-/* Número da série: etiqueta cheia (é para tocar e trocar o tipo, não para digitar). */
+/* Número da série: etiqueta cheia (é para tocar e trocar o tipo, não para digitar), da altura dos campos e do ✓. */
 .set-type {
-  width: 36px;
-  height: 32px;
-  border-radius: 8px;
+  width: 38px;
+  height: 36px;
+  border-radius: 10px;
   border: 1px solid transparent;
   background: var(--tag-bg);
   font-size: 15px;
@@ -9035,7 +9175,7 @@ html.vt-running .screen.session-live > .topbar {
   transition: box-shadow 0.3s ease;
 }
 
-:is(.tap-row, .tap-head, .week-card-last, .other-head, .card-row-btn, .list-item, a.list-row, button.list-row, .menu-item, .routine-row, .folder-head):is(:active, .pressed),
+:is(.tap-row, .tap-head, .week-card-last, .other-head, .card-row-btn, a.list-item, button.list-item, label.list-item, a.list-row, button.list-row, .menu-item, .routine-row, .folder-head):is(:active, .pressed),
 .routine-line:has(.routine-line-main:is(:active, .pressed)),
 .ex-row:has(.ex-row-link:is(:active, .pressed)) {
   box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.09);

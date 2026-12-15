@@ -222,6 +222,54 @@ export function SetRow({
 }
 
 /** Uma série planejada na rotina: tipo, carga e repetições (fixas ou faixa). */
+/** Série planejada só para ver (tela do treino, visão "Séries"): número, anterior e os valores, sem campos. */
+export function ViewSetRow({
+  label,
+  set,
+  prev,
+  unit,
+  repMode,
+  logType = 'carga',
+  distUnit = 'km',
+}: {
+  label: string;
+  set: PlannedSet;
+  prev: DoneSet | undefined;
+  unit: LoadUnit;
+  repMode: RepMode;
+  logType?: LogType;
+  distUnit?: DistUnit;
+}) {
+  const info = SET_TYPE_BY_ID[set.type];
+  const prevCell = <span className="small muted ellipsis set-prev">{prevSetText(prev, unit, logType, distUnit)}</span>;
+  if (logType !== 'carga') {
+    const withDist = logType !== 'tempo';
+    const dist = set.dist === null || set.dist === undefined ? '—' : distUnit === 'm' ? String(Math.round(set.dist)) : num(set.dist, 2);
+    return (
+      <div className={`set-row plan view ${withDist ? 'c-tk' : 'c-t'}`}>
+        <span className={`set-type ${info.className}`} aria-label={`Série ${label}, ${info.name}`}>
+          {label}
+        </span>
+        {prevCell}
+        {withDist && <span className="set-value">{dist}</span>}
+        <span className="set-value">{set.secs ? formatDuration(set.secs) : '—'}</span>
+      </div>
+    );
+  }
+  const [min = '', max = ''] = set.reps.split('-').map((x) => x.trim());
+  const reps = min ? (repMode === 'faixa' && max ? `${min}–${max}` : min) : '—';
+  return (
+    <div className="set-row plan view">
+      <span className={`set-type ${info.className} ${set.uni ? 'uni' : ''}`} aria-label={`Série ${label}, ${info.name}${set.uni ? ', unilateral' : ''}`}>
+        <SetLabel label={label} uni={set.uni} />
+      </span>
+      {prevCell}
+      <span className="set-value">{set.load !== null ? loadText(set.load) : '—'}</span>
+      <span className="set-value">{reps}</span>
+    </div>
+  );
+}
+
 export function PlannedSetRow({
   label,
   set,

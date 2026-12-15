@@ -44,7 +44,7 @@ export function TrendSummary({ metric, points: all, compact = false }: { metric:
     <div className={`stack trend-summary ${compact ? 'compact' : ''}`} style={{ gap: compact ? 2 : 4 }}>
       <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
         <span className="row" style={{ alignItems: 'baseline', gap: 8, minWidth: 0 }}>
-          <span className="sum-metric-value">{current ? metric.show(current.value) : '—'}</span>
+          <span className={`sum-metric-value ${current ? '' : 'muted'}`}>{current ? metric.show(current.value) : '—'}</span>
           {current && <span className="small accent-text">{shortDate(current.date)}</span>}
         </span>
         <label className="period-select small accent-text">
@@ -90,10 +90,24 @@ export function TrendSummary({ metric, points: all, compact = false }: { metric:
           )}
         </>
       ) : (
-        <p className="small muted" style={{ padding: compact ? '16px 0' : '24px 0', textAlign: 'center' }}>
-          Sem treinos neste período.
-        </p>
+        <EmptyTrend height={compact ? 120 : 170} text={all.length ? 'Sem treinos neste período' : 'Ainda sem dados'} />
       )}
+    </div>
+  );
+}
+
+/** Gráfico sem pontos: as três linhas de fundo, na altura do gráfico, e o aviso no meio. */
+function EmptyTrend({ height, text }: { height: number; text: string }) {
+  const top = 12;
+  const bottom = height - 24;
+  return (
+    <div className="trend-empty">
+      <svg viewBox={`0 0 350 ${height}`} aria-hidden="true">
+        {[top, (top + bottom) / 2, bottom].map((y) => (
+          <line key={y} x1={0} y1={y} x2={350} y2={y} />
+        ))}
+      </svg>
+      <span style={{ top: `${(((top + bottom) / 2) / height) * 100}%` }}>{text}</span>
     </div>
   );
 }
