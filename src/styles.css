@@ -125,6 +125,11 @@ p {
   letter-spacing: -0.02em;
 }
 
+/* Progresso (Cargas e Corpo): o número principal, menor que antes (40) e acima do título (17). */
+.progress-value {
+  font-size: 24px;
+}
+
 .h1 {
   font-family: var(--display);
   font-size: 28px;
@@ -2336,9 +2341,10 @@ button.tile:active,
   background: var(--raised);
 }
 
-/* Kg e reps com a mesma largura, o bastante para "10–12" e "102,25" na letra normal. */
+/* Kg e reps com a mesma largura, o bastante para "10–12" e "102,25" na letra normal; 76 para a coluna
+   Anterior (centralizada) não sobrar tão vazia. */
 .set-row {
-  grid-template-columns: 38px minmax(0, 1fr) 68px 68px 40px;
+  grid-template-columns: 38px minmax(0, 1fr) 76px 76px 40px;
   gap: 6px;
   padding: 3px 4px;
   transition: background-color 0.3s ease;
@@ -4176,10 +4182,14 @@ body:has(.session-strip) .rest-bar {
   gap: 4px;
 }
 
+/* Número da série sem o fundo cinza (o aquecimento e os outros tipos mantêm a cor). */
 .set-row.view .set-type {
   display: flex;
   align-items: center;
   justify-content: center;
+  background: transparent;
+  border-color: transparent;
+  font-size: 16px;
 }
 
 .set-row.view .set-value {
@@ -4187,6 +4197,13 @@ body:has(.session-strip) .rest-bar {
   font-size: 16px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Sem valor planejado: traço pequeno e cinza, como o texto da coluna Anterior. */
+.set-row.view .set-value.blank {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 /* Totais do treino (exercícios · séries · duração média), numa linha em cima da lista. */
@@ -5520,14 +5537,14 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
 
 .chart-legend .lg-line {
   width: 16px;
-  height: 3px;
+  height: 2px;
   border-radius: 2px;
   background: var(--accent);
 }
 
 .chart-legend .lg-dash {
   width: 16px;
-  border-top: 2px dashed;
+  border-top: 1.5px dashed;
 }
 
 /* Janela de trocar: foto, nome, grupo e data do último treino, com linha fina entre eles. */

@@ -111,7 +111,7 @@ export function BodyPanel() {
 
           <div className="col" style={{ gap: 2 }}>
             <span className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-              <span className="display" style={{ fontSize: 40 }}>
+              <span className="display progress-value">
                 {current ? valueText(current.value, metric.unit) : '—'}
               </span>
               {current && <span className="small accent-text">{shortDate(current.date)}</span>}

@@ -166,7 +166,7 @@ export function SetRow({
     return (
       <div className={`set-row ${withDist ? 'c-tk' : 'c-t'} ${set.done ? 'done' : ''}`}>
         {typeButton}
-        <span className="small muted ellipsis">{prev}</span>
+        <span className="small muted ellipsis set-prev">{prev}</span>
         {withDist && (
           <DistanceInput
             value={set.dist}
@@ -189,7 +189,7 @@ export function SetRow({
   return (
     <div className={`set-row ${set.done ? 'done' : ''}`}>
       {typeButton}
-      <span className="small muted ellipsis">{prevText}</span>
+      <span className="small muted ellipsis set-prev">{prevText}</span>
       <button type="button" className={`set-input dur-input ${set.load === null ? 'blank' : ''}`} aria-label={`Carga da série ${label}`} onClick={() => setWheelOpen(true)}>
         {loadLabel}
       </button>
@@ -242,30 +242,32 @@ export function ViewSetRow({
 }) {
   const info = SET_TYPE_BY_ID[set.type];
   const prevCell = <span className="small muted ellipsis set-prev">{prevSetText(prev, unit, logType, distUnit)}</span>;
+  // Sem valor: um traço pequeno e cinza, como o texto da coluna Anterior.
+  const cell = (v: string | null) => (v === null ? <span className="set-value blank">—</span> : <span className="set-value">{v}</span>);
   if (logType !== 'carga') {
     const withDist = logType !== 'tempo';
-    const dist = set.dist === null || set.dist === undefined ? '—' : distUnit === 'm' ? String(Math.round(set.dist)) : num(set.dist, 2);
+    const dist = set.dist === null || set.dist === undefined ? null : distUnit === 'm' ? String(Math.round(set.dist)) : num(set.dist, 2);
     return (
       <div className={`set-row plan view ${withDist ? 'c-tk' : 'c-t'}`}>
         <span className={`set-type ${info.className}`} aria-label={`Série ${label}, ${info.name}`}>
           {label}
         </span>
         {prevCell}
-        {withDist && <span className="set-value">{dist}</span>}
-        <span className="set-value">{set.secs ? formatDuration(set.secs) : '—'}</span>
+        {withDist && cell(dist)}
+        {cell(set.secs ? formatDuration(set.secs) : null)}
       </div>
     );
   }
   const [min = '', max = ''] = set.reps.split('-').map((x) => x.trim());
-  const reps = min ? (repMode === 'faixa' && max ? `${min}–${max}` : min) : '—';
+  const reps = min ? (repMode === 'faixa' && max ? `${min}–${max}` : min) : null;
   return (
     <div className="set-row plan view">
       <span className={`set-type ${info.className} ${set.uni ? 'uni' : ''}`} aria-label={`Série ${label}, ${info.name}${set.uni ? ', unilateral' : ''}`}>
         <SetLabel label={label} uni={set.uni} />
       </span>
       {prevCell}
-      <span className="set-value">{set.load !== null ? loadText(set.load) : '—'}</span>
-      <span className="set-value">{reps}</span>
+      {cell(set.load !== null ? loadText(set.load) : null)}
+      {cell(reps)}
     </div>
   );
 }

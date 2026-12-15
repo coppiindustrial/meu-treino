@@ -267,7 +267,7 @@ export function ActiveSession() {
           {(logType !== 'tiros' || it.sets.length > 0) && (
             <div className={`set-row head ${cardio ? (logType === 'tempo' ? 'c-t' : 'c-tk') : ''}`}>
               <span style={{ textAlign: 'center' }}>{logType === 'tiros' ? 'Tiro' : 'Série'}</span>
-              <span>Anterior</span>
+              <span style={{ textAlign: 'center' }}>Anterior</span>
               {!cardio && <span style={{ textAlign: 'center' }}>{unitLabel}</span>}
               {!cardio && <span style={{ textAlign: 'center' }}>Reps</span>}
               {cardio && logType !== 'tempo' && <span style={{ textAlign: 'center' }}>{distUnit}</span>}

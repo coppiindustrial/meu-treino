@@ -140,20 +140,20 @@ export function TrendChart({
             </text>
           </g>
         ))}
-        <line x1={x(sel)} y1={top} x2={x(sel)} y2={top + plotH} stroke={THEME.accent} strokeOpacity={0.55} strokeWidth={1.5} />
+        <line x1={x(sel)} y1={top} x2={x(sel)} y2={top + plotH} stroke={THEME.accent} strokeOpacity={0.55} strokeWidth={1} />
         {withLow && (
           <>
             {points.length > 1 && <polygon points={area} fill={THEME.accent} fillOpacity={0.12} />}
-            {points.length > 1 && <polyline points={lowLine} fill="none" stroke={LOW_COLOR} strokeWidth={2} strokeDasharray="5 4" strokeLinecap="round" />}
+            {points.length > 1 && <polyline points={lowLine} fill="none" stroke={LOW_COLOR} strokeWidth={1.5} strokeDasharray="5 4" strokeLinecap="round" />}
             {points.map((p, i) =>
-              lowOf(p) < p.value ? <circle key={`l${i}`} cx={x(i)} cy={y(lowOf(p))} r={i === sel ? 4.5 : 3.5} fill="#000" stroke={LOW_COLOR} strokeWidth={2} /> : null,
+              lowOf(p) < p.value ? <circle key={`l${i}`} cx={x(i)} cy={y(lowOf(p))} r={i === sel ? 4 : 3} fill="#000" stroke={LOW_COLOR} strokeWidth={1.5} /> : null,
             )}
           </>
         )}
-        {points.length > 1 && <polyline points={line} fill="none" stroke={THEME.accent} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
-        {points.map((p, i) => (i === sel ? null : <circle key={i} cx={x(i)} cy={y(p.value)} r={3.5} fill={THEME.accent} />))}
+        {points.length > 1 && <polyline points={line} fill="none" stroke={THEME.accent} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />}
+        {points.map((p, i) => (i === sel ? null : <circle key={i} cx={x(i)} cy={y(p.value)} r={3} fill={THEME.accent} />))}
         <circle cx={x(sel)} cy={y(points[sel].value)} r={11} fill={THEME.accent} fillOpacity={0.25} />
-        <circle cx={x(sel)} cy={y(points[sel].value)} r={6} fill={THEME.accent} />
+        <circle cx={x(sel)} cy={y(points[sel].value)} r={5} fill={THEME.accent} />
         {shown.map((i) => (
           <text
             key={`d${i}`}
@@ -182,8 +182,8 @@ export function Sparkline({ values, width = 90, height = 40 }: { values: number[
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={THEME.accent} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r={4} fill={THEME.accent} />
+      <polyline points={pts} fill="none" stroke={THEME.accent} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r={3} fill={THEME.accent} />
     </svg>
   );
 }

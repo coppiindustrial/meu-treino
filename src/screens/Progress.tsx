@@ -178,7 +178,7 @@ function LoadsPanel() {
 
           <div className="col" style={{ gap: 2 }}>
             <span className="small muted">{cardio ? 'Maior tempo no período' : mode.uni ? 'Maior carga no período · cada lado' : 'Maior carga no período'}</span>
-            <span className="display" style={{ fontSize: 40 }}>
+            <span className="display progress-value">
               {best !== null ? show(best) : '—'}
             </span>
             {change !== null && (
