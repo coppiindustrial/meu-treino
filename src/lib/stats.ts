@@ -154,6 +154,40 @@ export async function doneSessions(): Promise<Session[]> {
   return list.sort((a, b) => (sortKey(a) < sortKey(b) ? 1 : -1));
 }
 
+/** Uma vez em que o treino da ficha foi feito: os totais para o gráfico da tela do treino. */
+export interface WorkoutRun {
+  date: string;
+  /** Volume em kg (sem aquecimento e sem os exercícios anotados em placa). */
+  volume: number;
+  /** Repetições das séries de trabalho (sem aquecimento e sem cardio). */
+  reps: number;
+  sets: number;
+  /** Duração em minutos (vazio quando não dá para saber). */
+  minutes: number | null;
+}
+
+/** Histórico de um treino da ficha, do mais antigo para o mais recente (só treinos concluídos). */
+export async function workoutHistory(workoutId: string): Promise<WorkoutRun[]> {
+  const sessions = await db.sessions.where('workoutId').equals(workoutId).filter((s) => !s.deleted && s.status === 'done').toArray();
+  if (sessions.length === 0) return [];
+  sessions.sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1));
+  const items = await db.sessionItems.where('sessionId').anyOf(sessions.map((s) => s.id)).filter((i) => !i.deleted).toArray();
+  const bySession = new Map<string, SessionItem[]>();
+  for (const it of items) bySession.set(it.sessionId, [...(bySession.get(it.sessionId) ?? []), it]);
+  const runs: WorkoutRun[] = [];
+  for (const s of sessions) {
+    const list = bySession.get(s.id) ?? [];
+    const st = summarize(list);
+    if (st.setsDone === 0) continue;
+    const reps = list
+      .filter((it) => !isCardio(it.logType))
+      .reduce((sum, it) => sum + it.sets.filter((x) => x.done && x.type !== 'A').reduce((n, x) => n + (x.reps ?? 0), 0), 0);
+    const minutes = s.startedAt && s.endedAt && s.endedAt > s.startedAt ? (s.endedAt - s.startedAt) / 60000 : null;
+    runs.push({ date: s.date, volume: st.volume, reps, sets: st.setsDone, minutes });
+  }
+  return runs;
+}
+
 export interface SessionStats {
   exercisesDone: number;
   /** Exercícios feitos que vieram da ficha e que entraram durante o treino. */

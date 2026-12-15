@@ -21,7 +21,8 @@ export function setHapticsEnabled(on: boolean): void {
   if (sw) sw.disabled = !on;
 }
 
-const PRESSABLE = '.glass, .pill-primary, .tap-head, .tap-row, .xp-main, .xp-side, .tl-item, .menu-item';
+const PRESSABLE =
+  '.glass, .pill-primary, .tap-head, .tap-row, .xp-main, .xp-side, .tl-item, .menu-item, .routine-line-main, .week-card-last, .other-head, .card-row-btn, .list-item, a.list-row, button.list-row, .ex-row-link, .routine-row, .folder-head';
 const VIBRATE_ON = [
   '.glass',
   '.pill-primary',

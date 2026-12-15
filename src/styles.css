@@ -4049,36 +4049,15 @@ body:has(.session-strip) .rest-bar {
   gap: 8px;
 }
 
-.routine-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 12px 4px;
-  border-radius: 12px;
-  text-align: center;
-  background: linear-gradient(180deg, #121a26, #0d0f14);
-  border: 0.5px solid #1d2a3d;
+/* Tela do treino: o gráfico do progresso, compacto (número menor e gráfico mais baixo que o do exercício). */
+.trend-summary.compact .sum-metric-value {
+  font-size: 20px;
 }
 
-.routine-stats > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.routine-stats > div + div {
-  border-left: 0.5px solid #1d2a3d;
-}
-
-.routine-stats b {
-  font-size: 18px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.routine-stats span {
-  font-size: 12px;
-  color: var(--muted);
+/* Totais do treino (exercícios · séries · duração média), numa linha em cima da lista. */
+.routine-totals b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .routine-rows .swipe-wrap .routine-row {
@@ -4496,8 +4475,9 @@ body:has(.session-strip) .rest-bar {
 .card > .tap-head {
   align-items: flex-start;
   gap: 10px;
-  margin: -8px -8px 8px;
-  padding: 8px;
+  margin: -16px -16px 0;
+  padding: 16px;
+  border-radius: 11px 11px 0 0;
 }
 
 .list-row > .tap-head {
@@ -5637,8 +5617,10 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
   color: var(--text);
 }
 
-.week-card-last:active {
-  opacity: 0.6;
+.week-card-last {
+  margin-bottom: -16px;
+  padding-bottom: 16px;
+  border-radius: 0 0 12px 12px;
 }
 
 /* Resumo: "Reabrir" ao lado de "Treino concluído" (concluído sem querer). */
@@ -7013,9 +6995,10 @@ html.vt-running .hist-month-head {
   padding-bottom: 7px;
 }
 
+/* Títulos das colunas (Série, Anterior, Kg...) no meio: 10 px até o Descanso/Nota acima e até os campos abaixo. */
 .session-live .ex-card .set-row.head {
-  padding-top: 0;
-  padding-bottom: 6px;
+  padding-top: 4px;
+  padding-bottom: 2px;
 }
 
 /* O que vem depois das linhas (Adicionar série, cronômetro do cardio) fica um pouco afastado delas. */
@@ -7048,13 +7031,15 @@ html.vt-running .hist-month-head {
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* ✓ contornado com o tique cinza à vista; feito, fica verde. */
-.set-check {
-  width: 36px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--border-2);
-  background: transparent;
+/* ✓ sem borda, cinza, do tamanho dos campos (36 de altura, a largura da coluna) com o tique cinza à vista;
+   feito, fica verde. */
+.set-check,
+.set-check:not(.on) {
+  width: 40px;
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--raised);
   color: var(--muted);
 }
 
@@ -9044,5 +9029,70 @@ html.vt-running .screen.session-live > .topbar {
 @keyframes pick-layer-out {
   to {
     transform: translateX(100%);
+  }
+}
+
+/* ------------------------------------------------------------ Toque nas linhas e cartões
+   Como no iPhone: ao tocar, o fundo da linha acende de ponta a ponta na hora (sem encolher nem esmaecer) e
+   apaga devagar ao soltar. É uma camada clara por cima do fundo (sombra interna), então funciona em
+   qualquer cor de cartão ou janela. Os botões azuis só escurecem; os de vidro continuam como estão. */
+:is(.tap-row, .tap-head, .routine-line, .week-card-last, .other-head, .card-row-btn, .list-item, .list-row, .menu-item, .ex-row, .routine-row, .folder-head) {
+  transition: box-shadow 0.3s ease;
+}
+
+:is(.tap-row, .tap-head, .week-card-last, .other-head, .card-row-btn, .list-item, a.list-row, button.list-row, .menu-item, .routine-row, .folder-head):is(:active, .pressed),
+.routine-line:has(.routine-line-main:is(:active, .pressed)),
+.ex-row:has(.ex-row-link:is(:active, .pressed)) {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.09);
+  background-color: transparent;
+  transform: none;
+  opacity: 1;
+  transition-duration: 0s;
+}
+
+/* Fundos próprios (cartão solto) continuam embaixo da camada clara. */
+:is(a.list-row, button.list-row):is(:active, .pressed) {
+  background-color: var(--card);
+}
+
+/* Linhas que esmaeciam ao tocar: o conteúdo fica inteiro (o aviso é o fundo). */
+:is(.routine-line-main, .ex-row-link, .other-head, .routine-row, .week-card-last):is(:active, .pressed) {
+  opacity: 1;
+}
+
+/* Nas pontas dos cartões arredondados, o fundo do toque acompanha o canto. */
+.folder-head {
+  border-radius: 10px 10px 0 0;
+}
+
+.other-list > .lp-item:first-child .other-head {
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+}
+
+.other-list > .lp-item:last-child .other-prog:not(.open) .other-head {
+  border-bottom-left-radius: 11px;
+  border-bottom-right-radius: 11px;
+}
+
+/* Segurando para arrastar, a linha erguida já tem o próprio visual: sem o fundo do toque. */
+.lp-sort.sorting :is(.tap-row, .tap-head, .other-head, .ex-row, .routine-row):not(.lp-item > *) {
+  box-shadow: none;
+}
+
+/* Treinos da aba Treinos: sem a caixa arredondada (o fundo vai de uma borda à outra). */
+.tap-row:is(:active, .pressed) {
+  border-radius: 0;
+}
+
+/* Botões azuis e cinzas: escurecem um pouco, sem encolher. */
+:is(.btn, .routine-start):active {
+  transform: none;
+  filter: brightness(0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.tap-row, .tap-head, .routine-line, .week-card-last, .other-head, .card-row-btn, .list-item, .list-row, .menu-item, .ex-row, .routine-row, .folder-head) {
+    transition: none;
   }
 }

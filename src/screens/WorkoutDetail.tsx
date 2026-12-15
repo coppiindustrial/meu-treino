@@ -41,8 +41,10 @@ import {
 } from '../lib/repo';
 import type { PlannedSet, RepMode, Workout, WorkoutItem } from '../lib/types';
 import { clearAdded, useSlideNavigate, wasAdded } from '../lib/nav';
-import { num } from '../lib/format';
-import { groupSupersets, itemSummary, plannedSetCount, plannedSummary, plannedVolumeKg, restText } from '../lib/workout';
+import { duration, num } from '../lib/format';
+import { workoutHistory, type WorkoutRun } from '../lib/stats';
+import { TrendSummary, type TrendMetric } from '../components/TrendSummary';
+import { groupSupersets, itemSummary, plannedSetCount, plannedSummary, restText } from '../lib/workout';
 
 export { groupSupersets, plannedSummary };
 
@@ -116,7 +118,8 @@ export function WorkoutDetail() {
     const workout = await db.workouts.get(workoutId);
     const program = workout ? await db.programs.get(workout.programId) : undefined;
     const items = await itemsOf(workoutId);
-    return { workout, program, items };
+    const runs = await workoutHistory(workoutId);
+    return { workout, program, items, runs };
   }, [workoutId]);
 
   const [name, setName] = useState('');
@@ -156,7 +159,7 @@ export function WorkoutDetail() {
   }, [justAdded, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <LoadingScreen back="/treinos" />;
-  const { workout, program, items } = data;
+  const { workout, program, items, runs } = data;
   if (!workout || workout.deleted) {
     return (
       <main className="screen no-tabs">
@@ -257,7 +260,9 @@ export function WorkoutDetail() {
   const inSuperset = new Set(groups.filter((g) => g.length > 1).flat().map((it) => it.id));
   const exOf = (i: number) => exerciseOrMissing(map, items[i].exerciseId);
   const setCount = plannedSetCount(items, (i) => exOf(i).logType);
-  const volume = plannedVolumeKg(items, exOf);
+  // Duração: a média das vezes em que o treino foi feito.
+  const timed = runs.filter((r) => r.minutes !== null);
+  const avgMinutes = timed.length ? timed.reduce((sum, r) => sum + (r.minutes ?? 0), 0) / timed.length : null;
 
   return (
     <main className={`screen no-tabs ${!editing && items.length > 0 ? 'with-dock' : ''}`}>
@@ -299,21 +304,17 @@ export function WorkoutDetail() {
               {program ? ` · ${program.name}` : ''}
             </span>
           </div>
+          <WorkoutTrend runs={runs} />
           {items.length > 0 && (
-            <div className="routine-stats">
-              <div>
-                <b className="tnum">{items.length}</b>
-                <span>{items.length === 1 ? 'exercício' : 'exercícios'}</span>
-              </div>
-              <div>
-                <b className="tnum">{setCount}</b>
-                <span>{setCount === 1 ? 'série' : 'séries'}</span>
-              </div>
-              <div>
-                <b className="tnum">{volume ? `${num(volume, 0)} kg` : '—'}</b>
-                <span>volume previsto</span>
-              </div>
-            </div>
+            <span className="small muted routine-totals">
+              <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
+              {avgMinutes !== null && (
+                <>
+                  {' '}
+                  · <b>~{duration(avgMinutes)}</b>
+                </>
+              )}
+            </span>
           )}
         </div>
       ) : (
@@ -680,5 +681,37 @@ function ItemMenuSheet({
         />
       </MenuGroup>
     </Sheet>
+  );
+}
+
+const RUN_METRICS: (TrendMetric & { value: (r: WorkoutRun) => number | null })[] = [
+  { name: 'Volume', value: (r) => r.volume || null, show: (v) => `${num(v, 0)} kg` },
+  { name: 'Repetições', value: (r) => r.reps || null, show: (v) => `${num(v, 0)} reps` },
+  { name: 'Séries', value: (r) => r.sets || null, show: (v) => `${num(v, 0)} ${v === 1 ? 'série' : 'séries'}` },
+  { name: 'Duração', value: (r) => (r.minutes !== null ? Math.round(r.minutes) : null), show: (v) => duration(v) },
+];
+
+/** Gráfico do progresso deste treino (as vezes em que foi feito), compacto, com a escolha da métrica embaixo. */
+function WorkoutTrend({ runs }: { runs: WorkoutRun[] }) {
+  const [metricName, setMetricName] = useState('Volume');
+  // Só as métricas com algum valor (ex.: sem volume num treino só de cardio).
+  const metrics = RUN_METRICS.filter((m) => runs.some((r) => m.value(r) !== null));
+  if (metrics.length === 0) return null;
+  const metric = metrics.find((m) => m.name === metricName) ?? metrics[0];
+  const points = runs.flatMap((r) => {
+    const v = metric.value(r);
+    return v === null ? [] : [{ date: r.date, value: v }];
+  });
+  return (
+    <div className="stack workout-trend" style={{ gap: 6 }}>
+      <TrendSummary key={metric.name} metric={metric} points={points} compact />
+      <div className="chips-scroll">
+        {metrics.map((m) => (
+          <button key={m.name} type="button" className={`ex-chip metric ${m === metric ? 'on' : ''}`} onClick={() => setMetricName(m.name)}>
+            <span>{m.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

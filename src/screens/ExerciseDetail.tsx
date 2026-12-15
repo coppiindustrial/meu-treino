@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { BandLegend, hasLow, TrendChart } from '../components/Charts';
+import { TrendSummary } from '../components/TrendSummary';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
@@ -12,7 +12,7 @@ import { MuscleFigure } from '../components/MuscleFigure';
 import { cardioTotals, distText, formatDuration, isCardio, LOG_TYPES, logTypeName } from '../lib/cardio';
 import { equipmentName, loadText, setLabels, UNITS } from '../lib/equipment';
 import { useExercises, type ExerciseView } from '../lib/exercises';
-import { addDays, dayMonth, num, shortDate, timeHM, todayISO, weekdayShort } from '../lib/format';
+import { dayMonth, num, shortDate, timeHM, todayISO, weekdayShort } from '../lib/format';
 import { isGroup, muscleName } from '../lib/muscles';
 import { savePref } from '../lib/repo';
 import { bestLoadsText, exerciseHistory, historyModes, lightestLoad, pointInMode, setVolume, type HistoryPoint } from '../lib/stats';
@@ -470,84 +470,23 @@ function HistoryEntry({ p, earlier, latest }: { p: HistoryPoint; earlier: Histor
   );
 }
 
-const SUMMARY_PERIODS = [
-  { id: '1m', name: 'Último mês', days: 31 },
-  { id: '3m', name: 'Últimos 3 meses', days: 92 },
-  { id: '6m', name: 'Últimos 6 meses', days: 183 },
-  { id: '1a', name: 'Último ano', days: 366 },
-  { id: 'tudo', name: 'Tudo', days: 0 },
-];
-
-/** Valor do ponto escolhido no gráfico (o último, se nenhum), período e a evolução no período. */
+/** Gráfico do exercício na métrica escolhida (com a faixa da série mais leve, quando houver). */
 function Summary({ metric, series }: { metric: Metric; series: { p: HistoryPoint; v: number }[] }) {
-  const [period, setPeriod] = useState('3m');
-  const [picked, setPicked] = useState<number | null>(null);
-  const days = SUMMARY_PERIODS.find((p) => p.id === period)?.days ?? 0;
-  const cutoff = days ? addDays(todayISO(), -days) : '';
-  const points = series.filter((x) => x.p.date >= cutoff).map((x) => ({ date: x.p.date, value: x.v, low: metric.low?.value(x.p) ?? null }));
-  const sel = picked === null ? points.length - 1 : Math.min(picked, points.length - 1);
-  const current = points[sel];
-  const band = hasLow(points);
-  const diff = points.length > 1 ? points[points.length - 1].value - points[0].value : 0;
-  const better = metric.lowerIsBetter ? diff < 0 : diff > 0;
   // Eixo: tempo e ritmo em minutos:segundos; o resto em número (sem a unidade, para caber).
   const timeAxis = metric.lowerIsBetter || metric.name === 'Tempo';
-  const axis = (v: number) => (timeAxis ? formatDuration(Math.max(0, Math.round(v))) || '0:00' : num(v, 1));
+  const points = series.map((x) => ({ date: x.p.date, value: x.v, low: metric.low?.value(x.p) ?? null }));
   return (
-    <div className="stack" style={{ gap: 4 }}>
-      <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
-        <span className="row" style={{ alignItems: 'baseline', gap: 8, minWidth: 0 }}>
-          <span className="sum-metric-value">{current ? metric.show(current.value) : '—'}</span>
-          {current && <span className="small accent-text">{shortDate(current.date)}</span>}
-        </span>
-        <label className="period-select small accent-text">
-          {SUMMARY_PERIODS.find((p) => p.id === period)?.name}
-          <Icon name="down" size={16} />
-          <select
-            value={period}
-            aria-label="Período do gráfico"
-            onChange={(e) => {
-              setPeriod(e.target.value);
-              setPicked(null);
-            }}
-          >
-            {SUMMARY_PERIODS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {diff !== 0 && (
-        <span className="small" style={{ color: better ? 'var(--success)' : 'var(--text-2)', fontWeight: 600 }}>
-          {better ? '↑' : '↓'} {better ? (metric.lowerIsBetter ? 'Mais rápido' : 'Subiu') : metric.lowerIsBetter ? 'Mais lento' : 'Caiu'}{' '}
-          {metric.show(Math.abs(diff)).replace(/^-/, '')} desde {shortDate(points[0].date)}
-        </span>
-      )}
-      {points.length > 0 ? (
-        <>
-          {band && <BandLegend />}
-          <TrendChart points={points} selected={sel} onSelect={setPicked} axis={axis} unit={timeAxis ? 60 : 0} />
-          {band && current && metric.low && (
-            <span className="small muted" style={{ textAlign: 'center' }}>
-              {shortDate(current.date)}:{' '}
-              {current.low !== null && current.low < current.value ? (
-                <>
-                  de <b style={{ color: 'var(--text)' }}>{metric.low.text(current.low)}</b> a <b style={{ color: 'var(--text)' }}>{metric.show(current.value)}</b>
-                </>
-              ) : (
-                <b style={{ color: 'var(--text)' }}>{metric.show(current.value)}</b>
-              )}
-            </span>
-          )}
-        </>
-      ) : (
-        <p className="small muted" style={{ padding: '24px 0', textAlign: 'center' }}>
-          Sem treinos neste período.
-        </p>
-      )}
-    </div>
+    <TrendSummary
+      metric={{
+        name: metric.name,
+        show: metric.show,
+        lowerIsBetter: metric.lowerIsBetter,
+        lowText: metric.low?.text,
+        axis: timeAxis ? (v) => formatDuration(Math.max(0, Math.round(v))) || '0:00' : undefined,
+        axisUnit: timeAxis ? 60 : 0,
+      }}
+      points={points}
+    />
   );
 }
 
