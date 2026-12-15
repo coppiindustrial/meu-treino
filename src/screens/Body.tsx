@@ -153,7 +153,7 @@ export function BodyPanel() {
           <section className="stack" style={{ gap: 0 }}>
             <div className="section-head measure-head">
               <h2 className="h2">Tudo que você mede</h2>
-              <div className="view-seg" role="tablist" aria-label="Ver as medidas">
+              <div className={`list-seg ${view === 'list' ? 'second' : ''}`} role="tablist" aria-label="Ver as medidas">
                 {(
                   [
                     ['body', 'Corpo'],

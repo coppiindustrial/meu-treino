@@ -139,9 +139,12 @@ export function WorkoutDetail() {
   }, [workoutId]);
 
   const [view, setView] = useState<'lista' | 'series'>(() => (readView() === 'series' ? 'series' : 'lista'));
+  // A lista nova aparece subindo um pouco só depois de tocar na chave (ao abrir a tela, não).
+  const [swapped, setSwapped] = useState(false);
   const pickView = (v: 'lista' | 'series') => {
     setView(v);
     saveView(v);
+    setSwapped(true);
   };
   const [name, setName] = useState('');
   const [letter, setLetter] = useState('');
@@ -328,6 +331,14 @@ export function WorkoutDetail() {
           <WorkoutTrend runs={runs} />
           {items.length > 0 && (
             <div className="routine-totals-row">
+              <div className={`list-seg ${view === 'series' ? 'second' : ''}`} role="group" aria-label="Ver os exercícios em">
+                <button type="button" className={view === 'lista' ? 'on' : ''} aria-pressed={view === 'lista'} onClick={() => pickView('lista')}>
+                  Lista
+                </button>
+                <button type="button" className={view === 'series' ? 'on' : ''} aria-pressed={view === 'series'} onClick={() => pickView('series')}>
+                  Séries
+                </button>
+              </div>
               <span className="small muted routine-totals">
                 <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
                 {avgMinutes !== null && (
@@ -337,14 +348,6 @@ export function WorkoutDetail() {
                   </>
                 )}
               </span>
-              <div className="view-seg" role="group" aria-label="Ver os exercícios em">
-                <button type="button" className={view === 'lista' ? 'on' : ''} aria-pressed={view === 'lista'} onClick={() => pickView('lista')}>
-                  Lista
-                </button>
-                <button type="button" className={view === 'series' ? 'on' : ''} aria-pressed={view === 'series'} onClick={() => pickView('series')}>
-                  Séries
-                </button>
-              </div>
             </div>
           )}
         </div>
@@ -387,14 +390,14 @@ export function WorkoutDetail() {
       {!editing ? (
         <div className="routine-rows">
           {view === 'series' ? (
-            <div className="view-cards">
+            <div className={`view-cards ${swapped ? 'view-swap' : ''}`}>
               {items.map((it) => (
                 <ViewCard key={it.id} item={it} workout={workout} ex={exerciseOrMissing(map, it.exerciseId)} superset={inSuperset.has(it.id)} onMenu={() => setItemMenu(it.id)} />
               ))}
             </div>
           ) : (
             /* Segurar e arrastar muda a ordem; deslizar para o lado remove. Superset: faixa roxa na linha. */
-            <LongPressSort className="tight" ids={items.map((it) => it.id)} onReorder={(ids) => void reorderWorkoutItems(workout.id, ids)}>
+            <LongPressSort className={`tight ${swapped ? 'view-swap' : ''}`} ids={items.map((it) => it.id)} onReorder={(ids) => void reorderWorkoutItems(workout.id, ids)}>
               {(id) => {
                 const it = items.find((x) => x.id === id)!;
                 const ex = exerciseOrMissing(map, it.exerciseId);

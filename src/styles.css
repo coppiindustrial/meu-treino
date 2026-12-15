@@ -127,7 +127,7 @@ p {
 
 /* Progresso (Cargas e Corpo): o número principal, menor que antes (40) e acima do título (17). */
 .progress-value {
-  font-size: 24px;
+  font-size: 30px;
 }
 
 .h1 {
@@ -4098,39 +4098,71 @@ body:has(.session-strip) .rest-bar {
   white-space: nowrap;
 }
 
-/* Totais do treino e, à direita, a chave "Lista | Séries". */
+/* A chave "Lista | Séries" na frente, encostada à esquerda numa linha só dela, e os totais embaixo.
+   A mesma chave (list-seg, em cápsula) serve também para "Corpo | Lista" em Tudo que você mede. */
 .routine-totals-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.view-seg {
+.list-seg {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   flex: none;
-  height: 30px;
+  height: 32px;
   padding: 2px;
-  border-radius: 15px;
+  border-radius: 16px;
   background: var(--tag-bg);
   box-sizing: border-box;
 }
 
-.view-seg > button {
-  padding: 0 12px;
+/* O cinza da escolhida desliza de um lado para o outro (as duas metades têm a mesma largura). */
+.list-seg::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: calc(50% - 2px);
+  height: calc(100% - 4px);
+  border-radius: 14px;
+  background: #3a3a3c;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.list-seg.second::before {
+  transform: translateX(100%);
+}
+
+.list-seg > button {
+  position: relative;
+  z-index: 1;
+  padding: 0 14px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   background: transparent;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.view-seg > button.on {
-  background: #3a3a3c;
+.list-seg > button.on {
   color: var(--text);
+}
+
+/* Ao trocar entre Lista e Séries, a lista nova aparece subindo um pouco. */
+.view-swap {
+  animation: view-swap-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s backwards;
+}
+
+@keyframes view-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* Visão "Séries": cada exercício com foto, nome, descanso e as séries só de ver (sem caixas). */
@@ -5624,33 +5656,6 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
 .measure-head {
   align-items: center;
   margin-bottom: 8px;
-}
-
-.view-seg {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
-  border-radius: 9px;
-  background: #1c1c1e;
-}
-
-.view-seg button {
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.view-seg button.on {
-  background: #3a3a3c;
-  color: var(--text);
 }
 
 /* Peso e gordura em cartões em cima do boneco (não têm lugar no corpo). */
