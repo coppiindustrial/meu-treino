@@ -14,8 +14,107 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>Meu Treino</title>
+    <!-- Abertura: o logo sobe e o nome chega com as letras espaçadas e se juntando (cerca de 1 s).
+         O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora. -->
+    <style>
+      @font-face {
+        font-family: 'Bebas Neue';
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url(__SPLASH_FONT__) format('woff2');
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #000;
+        pointer-events: none;
+      }
+      #splash .mark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 64px;
+        height: 64px;
+        margin: -32px 0 0 -32px;
+        color: #fff;
+      }
+      #splash .name {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        margin-top: 20px;
+        color: #fff;
+        font: 38px/1 'Bebas Neue', sans-serif;
+        letter-spacing: 0.06em;
+        text-indent: 0.06em;
+        text-align: center;
+        white-space: nowrap;
+        opacity: 0;
+      }
+      #splash.go .mark {
+        animation: splash-up 0.33s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+      }
+      #splash.go .name {
+        animation: splash-name 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+      }
+      #splash.out {
+        opacity: 0;
+        transform: scale(1.03);
+        transition:
+          opacity 0.15s ease-out,
+          transform 0.15s ease-out;
+      }
+      @keyframes splash-up {
+        to {
+          transform: translateY(-24px);
+        }
+      }
+      @keyframes splash-name {
+        from {
+          opacity: 0;
+          letter-spacing: 0.7em;
+          text-indent: 0.7em;
+          filter: blur(6px);
+        }
+        to {
+          opacity: 1;
+          letter-spacing: 0.06em;
+          text-indent: 0.06em;
+          filter: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash.go .mark,
+        #splash.go .name {
+          animation: none;
+        }
+        #splash .mark {
+          transform: translateY(-24px);
+        }
+        #splash .name {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><!--splash-logo--><div class="name">COPPI GAINS</div></div>
+    <script>
+      // A animação começa quando a fonte do nome está pronta (ela vem no próprio HTML, então é na hora).
+      (function () {
+        var splash = document.getElementById('splash');
+        var go = function () {
+          if (splash.classList.contains('go')) return;
+          splash.classList.add('go');
+          window.__splashAt = performance.now();
+        };
+        if (document.fonts && document.fonts.load) document.fonts.load('38px "Bebas Neue"').then(go, go);
+        setTimeout(go, 250);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

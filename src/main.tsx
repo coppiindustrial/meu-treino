@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
+import { hideSplash } from './lib/splash';
 import { installTouchFeedback } from './lib/touch';
 import { installViewportFix } from './lib/viewport';
 
@@ -56,3 +57,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// A abertura sai quando a primeira tela estiver pronta.
+hideSplash();

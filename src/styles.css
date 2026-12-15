@@ -388,12 +388,12 @@ p {
   opacity: 0.45;
 }
 
-/* Botão de ação das janelas e de fim de tela (Salvar, Pronto, Confirmar...): cápsula de 50 px; o azul com o
-   mesmo brilho da pílula Concluir. Antes eram retângulos de 52 px quase colados no campo de cima. */
+/* Botão de ação das janelas e de fim de tela (Salvar, Pronto, Confirmar...): 50 px de altura, cantos de 12 px
+   (retângulo arredondado, como antes da cápsula); o azul com o mesmo brilho da pílula Concluir. */
 .btn.cta {
   min-height: 50px;
   padding: 0 20px;
-  border-radius: 25px;
+  border-radius: 12px;
   font-size: 17px;
 }
 
