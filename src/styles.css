@@ -3944,10 +3944,10 @@ body:has(.session-strip) .rest-bar {
   font-size: 12px;
 }
 
-/* Aba Resumo do exercício: valor do ponto escolhido e período do gráfico. */
+/* Gráficos do exercício e do treino: valor do ponto escolhido e período do gráfico. */
 .sum-metric-value {
   font-family: var(--display);
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -4047,11 +4047,6 @@ body:has(.session-strip) .rest-bar {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-
-/* Tela do treino: o gráfico do progresso, compacto (número menor e gráfico mais baixo que o do exercício). */
-.trend-summary.compact .sum-metric-value {
-  font-size: 20px;
 }
 
 /* Totais do treino (exercícios · séries · duração média), numa linha em cima da lista. */

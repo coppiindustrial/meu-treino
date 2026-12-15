@@ -26,7 +26,7 @@ export interface TrendMetric {
 
 /**
  * Valor do ponto escolhido no gráfico (o último, se nenhum), período, a evolução no período e o gráfico.
- * Usado na tela do exercício e, compacto (número menor, gráfico mais baixo e sem a linha de quanto subiu), na tela do treino.
+ * Usado na tela do exercício e, compacto (gráfico mais baixo e sem a linha de quanto subiu), na tela do treino.
  */
 export function TrendSummary({ metric, points: all, compact = false }: { metric: TrendMetric; points: TrendPoint[]; compact?: boolean }) {
   const [period, setPeriod] = useState('3m');
