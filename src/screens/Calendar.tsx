@@ -1,13 +1,13 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { addDays, duration, fromISODate, monthName, pad2, relativeDay, sessionMinutes, timeHM, todayISO, weekStart } from '../lib/format';
+import { useCachedLiveQuery } from '../lib/liveCache';
 import { scrollPositions } from '../lib/nav';
-import { getProfile, saveProfile } from '../lib/repo';
-import { doneSessions } from '../lib/stats';
+import { saveProfile } from '../lib/repo';
 import { daysByWeek as weeksOf, weeklyStreak } from '../lib/stickers';
+import { loadCalendar } from '../lib/tabData';
 import type { Session } from '../lib/types';
 
 const HEAD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -53,7 +53,7 @@ export function Calendar() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('data');
   const openDay = asked && ISO_DAY.test(asked) ? asked : null;
-  const data = useLiveQuery(async () => ({ sessions: await doneSessions(), profile: await getProfile() }), []);
+  const data = useCachedLiveQuery('calendario', loadCalendar, []);
 
   const sessions = data?.sessions ?? [];
   const byDate = new Map<string, Session[]>();

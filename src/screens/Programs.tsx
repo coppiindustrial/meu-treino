@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
@@ -8,10 +7,10 @@ import { Icon } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { LongPressSort } from '../components/LongPressSort';
 import { Sheet } from '../components/Sheet';
-import { db } from '../lib/db';
+import { useCachedLiveQuery } from '../lib/liveCache';
+import { loadPrograms } from '../lib/tabData';
 import { dayMonth, fullDate, toISODate } from '../lib/format';
 import { activateProgram, createProgram, createWorkout, reorderPrograms } from '../lib/repo';
-import { doneSessions } from '../lib/stats';
 import type { Program, Workout } from '../lib/types';
 
 export function Programs() {
@@ -28,13 +27,7 @@ export function Programs() {
       return next;
     });
 
-  const data = useLiveQuery(async () => {
-    const programs = (await db.programs.filter((p) => !p.deleted).toArray()).sort((a, b) => b.createdAt - a.createdAt);
-    const workouts = await db.workouts.filter((w) => !w.deleted).toArray();
-    const items = await db.workoutItems.filter((i) => !i.deleted).toArray();
-    const sessions = await doneSessions();
-    return { programs, workouts, items, sessions };
-  }, []);
+  const data = useCachedLiveQuery('treinos', loadPrograms, []);
 
   if (!data) return <LoadingScreen tabs />;
   const { programs, workouts, items, sessions } = data;

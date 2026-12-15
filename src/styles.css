@@ -4113,22 +4113,24 @@ body:has(.session-strip) .rest-bar {
   grid-template-columns: 1fr 1fr;
   flex: none;
   height: 32px;
-  padding: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-2);
   border-radius: 16px;
-  background: var(--tag-bg);
+  background: var(--card);
   box-sizing: border-box;
 }
 
-/* O cinza da escolhida desliza de um lado para o outro (as duas metades têm a mesma largura). */
+/* A escolhida (com borda fina, como as etiquetas) desliza de um lado para o outro (as duas metades têm a mesma largura). */
 .list-seg::before {
   content: '';
   position: absolute;
-  left: 2px;
-  top: 2px;
-  width: calc(50% - 2px);
-  height: calc(100% - 4px);
-  border-radius: 14px;
-  background: #3a3a3c;
+  left: 3px;
+  top: 3px;
+  width: calc(50% - 3px);
+  height: calc(100% - 6px);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px #4a4a4e;
   transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -4141,7 +4143,7 @@ body:has(.session-strip) .rest-bar {
   z-index: 1;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text-2);
   font-size: 13px;

@@ -1,10 +1,9 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BandLegend, hasLow, TrendChart } from '../components/Charts';
 import { Icon } from '../components/Icon';
 import { EmptyState } from '../components/Layout';
-import { db } from '../lib/db';
+import { useCachedLiveQuery } from '../lib/liveCache';
 import { loadText } from '../lib/equipment';
 import { ExerciseThumb } from '../components/Media';
 import { Sheet } from '../components/Sheet';
@@ -17,6 +16,7 @@ import { UniMark } from '../components/SetRow';
 import { historyInMode, setsSummary, UniSeg } from './ExerciseDetail';
 import { BodyPanel } from './Body';
 import { PERIODS } from '../lib/periods';
+import { loadUsedExercises } from '../lib/tabData';
 
 type ProgressTab = 'cargas' | 'corpo';
 
@@ -78,9 +78,7 @@ export function Progress() {
 const loadsMemo: {
   chosen: string | null;
   period: string;
-  used?: { ids: string[]; last: Record<string, string> };
-  history: Map<string, HistoryPoint[]>;
-} = { chosen: null, period: '3M', history: new Map() };
+} = { chosen: null, period: '3M' };
 
 function LoadsPanel() {
   const { map, ready } = useExercises();
@@ -98,25 +96,10 @@ function LoadsPanel() {
   const [uniChosen, setUniChosen] = useState<boolean | null>(null);
 
   // Exercícios já feitos (do mais recente para o mais antigo) e a data do último treino de cada um.
-  const used = useLiveQuery(async () => {
-    const sessions = await db.sessions.filter((s) => !s.deleted && s.status === 'done').toArray();
-    const dates = new Map(sessions.map((s) => [s.id, s.date]));
-    const items = await db.sessionItems.filter((i) => !i.deleted && dates.has(i.sessionId) && i.sets.some((x) => x.done)).toArray();
-    const last: Record<string, string> = {};
-    for (const it of items) {
-      const d = dates.get(it.sessionId)!;
-      if (!last[it.exerciseId] || d > last[it.exerciseId]) last[it.exerciseId] = d;
-    }
-    const ids = Object.entries(last)
-      .sort((a, b) => (a[1] < b[1] ? 1 : -1))
-      .map(([id]) => id);
-    return { ids, last };
-  }, [], loadsMemo.used);
-  if (used) loadsMemo.used = used;
+  const used = useCachedLiveQuery('progresso', loadUsedExercises, []);
 
   const selected = chosen ?? used?.ids[0] ?? null;
-  const history = useLiveQuery(async () => (selected ? exerciseHistory(selected) : []), [selected], selected ? loadsMemo.history.get(selected) : []);
-  if (selected && history) loadsMemo.history.set(selected, history);
+  const history = useCachedLiveQuery(`progresso:${selected ?? ''}`, async () => (selected ? exerciseHistory(selected) : []), [selected]);
 
   // Só na primeira vez: a troca de tela espera os dados (data-loading) em vez de mostrar a tela vazia.
   if (!used || !ready || history === undefined) return <div data-loading="" />;

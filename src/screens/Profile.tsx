@@ -1,15 +1,14 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDialogs } from '../components/Dialogs';
 import { GlassMenu, GlassPopover, PhotoMenu } from '../components/Glass';
 import { Icon, type IconName } from '../components/Icon';
 import { LoadingScreen } from '../components/Layout';
-import { db } from '../lib/db';
-import { dayMonth, num, parseNum, sessionMinutes } from '../lib/format';
+import { useCachedLiveQuery } from '../lib/liveCache';
+import { dayMonth, num, parseNum } from '../lib/format';
 import { compressImage } from '../lib/images';
-import { getProfile, saveProfile } from '../lib/repo';
-import { countRecords, doneSessions } from '../lib/stats';
+import { saveProfile } from '../lib/repo';
+import { loadProfile, loadProfileStats } from '../lib/tabData';
 
 const GOALS = ['Hipertrofia', 'Força', 'Emagrecer', 'Condicionamento', 'Saúde'];
 
@@ -66,20 +65,8 @@ function Row({
 
 /** Perfil: foto e nome lado a lado, três números e os seus dados em grupos (os ajustes do app ficam em Configurações). */
 export function Profile() {
-  const profile = useLiveQuery(() => getProfile(), []);
-  const stats = useLiveQuery(async () => {
-    const sessions = await doneSessions();
-    const minutes = sessions.reduce((sum, s) => sum + (sessionMinutes(s.startedAt, s.endedAt) ?? 0), 0);
-    const bodies = (await db.bodyEntries.filter((b) => !b.deleted && b.weight !== null).toArray()).sort((a, b) => (a.date < b.date ? 1 : -1));
-    return {
-      count: sessions.length,
-      // doneSessions vem do mais novo para o mais antigo: o último é o primeiro treino.
-      since: sessions.length > 0 ? sessions[sessions.length - 1].date : null,
-      minutes,
-      records: await countRecords(),
-      weight: bodies[0]?.weight ?? null,
-    };
-  }, []);
+  const profile = useCachedLiveQuery('perfil', loadProfile, []);
+  const stats = useCachedLiveQuery('perfil-numeros', loadProfileStats, []);
   const { prompt, toast } = useDialogs();
   const [menu, setMenu] = useState<{ kind: 'goal' | 'week' | 'body' | 'photo'; el: HTMLElement } | null>(null);
 

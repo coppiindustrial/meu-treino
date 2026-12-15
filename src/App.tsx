@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { type NavDir, scrollPositions, withTransition } from './lib/nav';
+import { primeTabs } from './lib/tabData';
 import { DialogProvider } from './components/Dialogs';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { isTabRoute, TabBar } from './components/Layout';
@@ -160,6 +161,9 @@ export function App() {
   useEffect(() => {
     void requestPersistentStorage();
     void initSync();
+    // Logo depois de abrir, deixa as abas prontas: a primeira visita a cada uma não pisca.
+    const prime = window.setTimeout(() => void primeTabs(), 1200);
+    return () => window.clearTimeout(prime);
   }, []);
   return (
     <HashRouter>

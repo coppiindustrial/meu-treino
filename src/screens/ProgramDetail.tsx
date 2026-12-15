@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../lib/liveCache';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ActionMenu } from '../components/ActionMenu';
@@ -31,7 +31,7 @@ export function ProgramDetail() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { map } = useExercises();
 
-  const data = useLiveQuery(async () => {
+  const data = useCachedLiveQuery(`rotina:${programId}`, async () => {
     const program = await db.programs.get(programId);
     const workouts = await workoutsOf(programId);
     const items = await Promise.all(workouts.map((w) => itemsOf(w.id)));

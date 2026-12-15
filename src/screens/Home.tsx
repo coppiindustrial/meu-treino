@@ -1,11 +1,11 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { LoadingScreen } from '../components/Layout';
-import { db } from '../lib/db';
+import { useCachedLiveQuery } from '../lib/liveCache';
+import { loadHome } from '../lib/tabData';
 import { useExercises } from '../lib/exercises';
 import {
   addDays,
@@ -16,16 +16,7 @@ import {
   todayISO,
   weekStart,
 } from '../lib/format';
-import {
-  createProgram,
-  getActiveProgram,
-  getActiveSession,
-  getProfile,
-  itemsOf,
-  startSession,
-  workoutsOf,
-} from '../lib/repo';
-import { doneSessions } from '../lib/stats';
+import { createProgram, startSession } from '../lib/repo';
 import type { Session } from '../lib/types';
 
 const FOLDER_KEY = 'mt.homeFolder';
@@ -46,20 +37,7 @@ export function Home() {
     }
   });
 
-  const data = useLiveQuery(async () => {
-    const [program, sessions, active, profile] = await Promise.all([
-      getActiveProgram(),
-      doneSessions(),
-      getActiveSession(),
-      getProfile(),
-    ]);
-    const workouts = program ? await workoutsOf(program.id) : [];
-    const itemsByWorkout = await Promise.all(workouts.map((w) => itemsOf(w.id)));
-    const bodies = (await db.bodyEntries.filter((b) => !b.deleted && b.weight !== null).toArray()).sort((a, b) =>
-      a.date < b.date ? 1 : -1,
-    );
-    return { program, sessions, active, profile, workouts, itemsByWorkout, weight: bodies[0]?.weight ?? null };
-  }, []);
+  const data = useCachedLiveQuery('inicio', loadHome, []);
 
   if (!data) return <LoadingScreen tabs />;
   const { program, sessions, active, profile, workouts, itemsByWorkout, weight } = data;

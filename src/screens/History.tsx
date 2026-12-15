@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../lib/liveCache';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
@@ -12,7 +12,7 @@ import type { Session } from '../lib/types';
 export function History() {
   const [programFilter, setProgramFilter] = useState('todas');
   const [filterOpen, setFilterOpen] = useState(false);
-  const data = useLiveQuery(async () => {
+  const data = useCachedLiveQuery('historico', async () => {
     const sessions = await doneSessions();
     const programs = (await db.programs.filter((p) => !p.deleted).toArray()).sort((a, b) => b.createdAt - a.createdAt);
     const items = await db.sessionItems.filter((i) => !i.deleted).toArray();

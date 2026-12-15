@@ -12,6 +12,7 @@ import { LogPills } from '../components/LogPills';
 import { PlannedSetRow, RepModeSheet, RestSheet, SetTypeSheet, UniChip, ViewSetRow } from '../components/SetRow';
 import { SwipeRow } from '../components/SwipeRow';
 import { LongPressSort } from '../components/LongPressSort';
+import { useCachedLiveQuery } from '../lib/liveCache';
 import { formatDuration, isCardio, logTypeName } from '../lib/cardio';
 import { Sheet } from '../components/Sheet';
 import { db } from '../lib/db';
@@ -130,7 +131,7 @@ export function WorkoutDetail() {
   const { map } = useExercises();
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const data = useLiveQuery(async () => {
+  const data = useCachedLiveQuery(`treino:${workoutId}`, async () => {
     const workout = await db.workouts.get(workoutId);
     const program = workout ? await db.programs.get(workout.programId) : undefined;
     const items = await itemsOf(workoutId);
