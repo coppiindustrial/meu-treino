@@ -7242,7 +7242,8 @@ html.vt-running .screen.session-live > .topbar {
   background: var(--session-head);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border-bottom: 0;
+  /* Linha clara embaixo da faixa (como o Hevy), separando bem o topo do treino. */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 /* Duração, Volume e Séries em letra normal (mais leve), no preto abaixo da faixa: de fora a fora (a linha

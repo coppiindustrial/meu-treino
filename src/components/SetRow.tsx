@@ -9,10 +9,10 @@ import { Icon } from './Icon';
 import { loadText, SetWheelSheet } from './SetWheel';
 import { Sheet } from './Sheet';
 
-/** Check que se "desenha" ao marcar. */
+/** Check que se "desenha" ao marcar: grande e de traço fino, como o do Hevy. */
 function CheckMark() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="check-draw">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="check-draw">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   );

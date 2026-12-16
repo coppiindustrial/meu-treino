@@ -272,8 +272,9 @@ export function ActiveSession() {
               {!cardio && <span style={{ textAlign: 'center' }}>Reps</span>}
               {cardio && logType !== 'tempo' && <span style={{ textAlign: 'center' }}>{distUnit}</span>}
               {cardio && <span style={{ textAlign: 'center' }}>Tempo</span>}
-              <span style={{ display: 'flex', justifyContent: 'center' }}>
-                <Icon name="check" size={14} stroke={3} />
+              {/* ✓ maior que as letras sem deixar a linha mais alta (a margem negativa come a sobra). */}
+              <span style={{ display: 'flex', justifyContent: 'center', margin: '-2px 0' }}>
+                <Icon name="check" size={18} stroke={1.6} />
               </span>
             </div>
           )}
