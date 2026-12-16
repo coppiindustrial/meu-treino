@@ -12,7 +12,7 @@ import { prevSetText, UniMark } from '../components/SetRow';
 import { db } from '../lib/db';
 import { loadText, setLabels } from '../lib/equipment';
 import { exerciseOrMissing, useExercises, type ExerciseView } from '../lib/exercises';
-import { longDate, num, plural, sessionMinutes, timeHM } from '../lib/format';
+import { num, plural, sessionMinutes, timeHM, weekDayMonth } from '../lib/format';
 import { getProfile, reopenSession, sessionItemsOf, updateSession } from '../lib/repo';
 import { cardioSetText, cardioTotals, distText, formatDuration, isCardio } from '../lib/cardio';
 import { bestLoadsText, doneSessions, sessionRecords, summarize, type RecordHit } from '../lib/stats';
@@ -37,8 +37,6 @@ export function Summary() {
   const { confirm, toast } = useDialogs();
   const { map, ready } = useExercises();
   const [view, setView] = useState<View>(readView);
-  // A lente só incha depois de um toque (ao abrir a tela fica parada).
-  const [swell, setSwell] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
 
   // A troca de tela espera este conteúdo: só o treino, os exercícios e os recordes (que já vêm juntos,
@@ -97,7 +95,6 @@ export function Summary() {
   const recordsOf = (exerciseId: string) => records.filter((r) => r.exerciseId === exerciseId);
 
   const pickView = (v: View) => {
-    if (v !== view) setSwell(true);
     setView(v);
     try {
       localStorage.setItem(LS_VIEW, v);
@@ -134,52 +131,59 @@ export function Summary() {
 
   return (
     <main className="screen no-tabs">
-      <TopBar
-        left={
-          justFinished ? (
-            <button type="button" className="glass circle" aria-label="Fechar" onClick={() => go('/', { dir: 'back', replace: true })}>
-              <Icon name="x" size={20} />
-            </button>
-          ) : (
-            <BackButton to="/historico" />
-          )
-        }
-        right={
-          <span className="row" style={{ gap: 8 }}>
-            <button type="button" className="glass circle" aria-label="Adesivo para o Instagram" onClick={() => setStickerOpen(true)}>
-              <Icon name="upload" size={19} stroke={2.2} />
-            </button>
-            <Link to={`/dia/${session.id}`} className="glass pill">
-              Editar
-            </Link>
-          </span>
-        }
-      />
-
-      <div className="col" style={{ gap: 2 }}>
-        {justFinished && (
-          <span className="row" style={{ gap: 6, alignItems: 'center', marginBottom: 4 }}>
-            <span className="sum-done">
-              <span className="sum-done-icon">
-                <Icon name="check" size={13} stroke={3} />
-              </span>
-              Treino concluído
-            </span>
-            <span className="small muted">·</span>
-            <button type="button" className="sum-reopen" onClick={reopen}>
-              Reabrir
-            </button>
-          </span>
+      {/* Faixa cinza presa no topo (como a do Progresso): voltar, o nome e a data do treino à esquerda, enviar
+          e editar (só o lápis) à direita; embaixo, as abas Lista | Detalhado. O resumo fica abaixo das abas. */}
+      <header className="tab-head band-head sum-head" style={items.length > 0 ? undefined : { paddingBottom: 8 }}>
+        {justFinished ? (
+          <button type="button" className="glass circle" aria-label="Fechar" onClick={() => go('/', { dir: 'back', replace: true })}>
+            <Icon name="x" size={20} />
+          </button>
+        ) : (
+          <BackButton to="/historico" />
         )}
-        <h1 className="display" style={{ fontSize: 26 }}>
-          {session.title}
-        </h1>
-        <span className="small muted">
-          {longDate(session.date)}
-          {session.startedAt && session.endedAt ? ` · ${timeHM(session.startedAt)}–${timeHM(session.endedAt)}` : ''}
-          {session.manual ? ' · registrado à mão' : ''}
+        <div className="sum-head-title">
+          <h1>{session.title}</h1>
+          <span>
+            {weekDayMonth(session.date)}
+            {session.startedAt && session.endedAt ? ` · ${timeHM(session.startedAt)}–${timeHM(session.endedAt)}` : ''}
+            {session.manual ? ' · à mão' : ''}
+          </span>
+        </div>
+        <span className="row" style={{ gap: 8 }}>
+          <button type="button" className="glass circle" aria-label="Adesivo para o Instagram" onClick={() => setStickerOpen(true)}>
+            <Icon name="upload" size={19} stroke={2.2} />
+          </button>
+          <Link to={`/dia/${session.id}`} className="glass circle" aria-label="Editar treino">
+            <Icon name="pencil" size={19} stroke={2} />
+          </Link>
         </span>
-      </div>
+        {items.length > 0 && (
+          <div className="line-tabs" role="tablist" aria-label="Como ver os exercícios">
+            <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'on' : ''} onClick={() => pickView('lista')}>
+              Lista
+            </button>
+            <button type="button" role="tab" aria-selected={view === 'detalhado'} className={view === 'detalhado' ? 'on' : ''} onClick={() => pickView('detalhado')}>
+              Detalhado
+            </button>
+            <span className="line-tabs-bar" aria-hidden="true" style={{ transform: view === 'detalhado' ? 'translateX(100%)' : 'none' }} />
+          </div>
+        )}
+      </header>
+
+      {justFinished && (
+        <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+          <span className="sum-done">
+            <span className="sum-done-icon">
+              <Icon name="check" size={13} stroke={3} />
+            </span>
+            Treino concluído
+          </span>
+          <span className="small muted">·</span>
+          <button type="button" className="sum-reopen" onClick={reopen}>
+            Reabrir
+          </button>
+        </span>
+      )}
 
       <section className="sum-stats" aria-label="Números do treino">
         <div className="sum-hero">
@@ -201,16 +205,6 @@ export function Summary() {
 
       {items.length > 0 && (
         <>
-          <div className={`seg sliding seg-glass${swell ? (view === 'detalhado' ? ' swell-b' : ' swell-a') : ''}`} role="tablist" aria-label="Como ver os exercícios">
-            <span className="seg-bubble" aria-hidden="true" style={{ transform: view === 'detalhado' ? 'translateX(calc(100% + 4px))' : 'none' }} />
-            <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'on' : ''} onClick={() => pickView('lista')}>
-              Lista
-            </button>
-            <button type="button" role="tab" aria-selected={view === 'detalhado'} className={view === 'detalhado' ? 'on' : ''} onClick={() => pickView('detalhado')}>
-              Detalhado
-            </button>
-          </div>
-
           {view === 'lista' ? (
             <div className="sum-rows fade-in" key="lista">
               {items.map((it) => (

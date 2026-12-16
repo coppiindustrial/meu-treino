@@ -7242,8 +7242,8 @@ html.vt-running .screen.session-live > .topbar {
   background: var(--session-head);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  /* Linha clara embaixo da faixa (como o Hevy), separando bem o topo do treino. */
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  /* Linha fina e fraca embaixo da faixa (como o Hevy), separando o topo do treino. */
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
 }
 
 /* Duração, Volume e Séries em letra normal (mais leve), no preto abaixo da faixa: de fora a fora (a linha
@@ -8174,17 +8174,16 @@ html.vt-running .screen.session-live > .topbar {
 }
 
 
-/* ------------------------------------------------------------ Progresso: faixa cinza com abas de fora a fora (como o Hevy) */
+/* ------------------------------------------------------------ Faixa cinza com abas de fora a fora (como o Hevy) */
 
-/* O cabeçalho do Progresso vira uma faixa cinza lisa (a mesma do topo do treino) com o título e, embaixo,
-   as abas Cargas | Corpo. Continua presa no topo ao rolar; sem desfoque nem linha (a faixa já separa). */
-.screen > .tab-head.prog-head,
-html.rolou .screen > .tab-head.prog-head,
-html.vt-running .screen > .tab-head.prog-head {
+/* Cabeçalho em faixa cinza lisa (a mesma do topo do treino) com o título e, embaixo, as abas (Cargas | Corpo
+   no Progresso, Lista | Detalhado no treino concluído). Continua presa no topo ao rolar; sem desfoque nem
+   linha (a faixa já separa). */
+.screen > .tab-head.band-head,
+html.rolou .screen > .tab-head.band-head,
+html.vt-running .screen > .tab-head.band-head {
   flex-wrap: wrap;
   row-gap: 10px;
-  /* + os 12 px entre os blocos da tela = 16 px até o conteúdo. */
-  margin-bottom: 4px;
   padding-bottom: 0;
   background: #1c1c1e;
   -webkit-backdrop-filter: none;
@@ -8194,7 +8193,6 @@ html.vt-running .screen > .tab-head.prog-head {
 
 .line-tabs {
   position: relative;
-  flex: 0 0 calc(100% + 40px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   height: 46px;
@@ -8232,80 +8230,55 @@ html.vt-running .screen > .tab-head.prog-head {
   pointer-events: none;
 }
 
-/* ------------------------------------------------------------ Seletor com lente de vidro (Lista | Detalhado) */
-
-.seg.seg-glass {
-  padding: 5px;
-  border-radius: 27px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+/* 16 px até o conteúdo: no Progresso os blocos da tela já ficam a 12 px; no treino concluído, a 16. */
+.screen > .tab-head.band-head {
+  margin-bottom: 4px;
 }
 
-.seg.seg-glass > button {
-  min-height: 42px;
-  border-radius: 21px;
-  color: #aeaeb2;
-  font-size: 15px;
-  font-weight: 500;
-  transition: color 0.3s ease;
+.screen.no-tabs > .tab-head.band-head {
+  margin-bottom: 0;
 }
 
-.seg.seg-glass > button.on {
-  color: #fff;
+/* As abas ocupam uma linha inteira da faixa (que quebra em duas: título e abas). */
+.band-head > .line-tabs {
+  flex: 0 0 calc(100% + 40px);
+}
+
+/* Treino concluído: a faixa começa colada no relógio, com os botões 8 px abaixo (como no Progresso). */
+.screen.no-tabs > .tab-head.band-head {
+  padding-top: calc(var(--safe-top) + 8px);
+}
+
+.sum-head {
+  column-gap: 12px;
+}
+
+/* Nome do treino e a data à esquerda, entre o voltar e os botões; nomes longos terminam em "…". */
+.sum-head-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sum-head-title > h1 {
+  margin: 0;
+  font-size: 18px;
   font-weight: 700;
+  line-height: 23px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* A bolha só anda; o vidro (desenhado por dentro) é que incha, sem brigar com o deslize. */
-.seg.seg-glass > .seg-bubble {
-  top: 5px;
-  bottom: 5px;
-  left: 5px;
-  width: calc(50% - 7px);
-  border-radius: 21px;
-  background: none !important;
-  box-shadow: none;
-}
-
-.seg.seg-glass > .seg-bubble::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
-  border: 0.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 1.5px 0 0 rgba(255, 120, 120, 0.25),
-    inset -1.5px 0 0 rgba(90, 170, 255, 0.35),
-    0 6px 18px rgba(0, 0, 0, 0.45);
-}
-
-/* Dois nomes iguais: trocar de um para o outro faz a animação rodar de novo a cada toque. */
-.seg.seg-glass.swell-a > .seg-bubble::before {
-  animation: seg-swell-a 0.5s ease;
-}
-
-.seg.seg-glass.swell-b > .seg-bubble::before {
-  animation: seg-swell-b 0.5s ease;
-}
-
-@keyframes seg-swell-a {
-  40% {
-    transform: scale(1.1, 1.2);
-  }
-}
-
-@keyframes seg-swell-b {
-  40% {
-    transform: scale(1.1, 1.2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .seg.seg-glass > .seg-bubble::before {
-    animation: none !important;
-  }
+.sum-head-title > span {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 
