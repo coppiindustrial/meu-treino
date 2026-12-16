@@ -43,24 +43,25 @@ export function Progress() {
 
   return (
     <main className="screen tight">
-      <header className="tab-head">
+      {/* Faixa cinza presa no topo com o título e as abas de fora a fora (como as do Hevy): a escolhida em azul,
+          com o traço azul embaixo que desliza de uma metade para a outra. */}
+      <header className="tab-head prog-head">
         <h1 className="h1">Progresso</h1>
         {tab === 'corpo' && (
           <Link to="/progresso/medidas/nova" className="glass circle" aria-label="Registrar medidas">
             <Icon name="plus" size={22} stroke={2.4} />
           </Link>
         )}
+        <div className="line-tabs" role="tablist" aria-label="Progresso">
+          <button type="button" role="tab" aria-selected={tab === 'cargas'} className={tab === 'cargas' ? 'on' : ''} onClick={() => pick('cargas')}>
+            Cargas
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'corpo'} className={tab === 'corpo' ? 'on' : ''} onClick={() => pick('corpo')}>
+            Corpo
+          </button>
+          <span className="line-tabs-bar" aria-hidden="true" style={{ transform: tab === 'corpo' ? 'translateX(100%)' : 'none' }} />
+        </div>
       </header>
-      {/* Lente de vidro que desliza e incha de leve ao trocar (como a do menu de baixo). */}
-      <div className={`seg sliding seg-glass${enter ? (tab === 'corpo' ? ' swell-b' : ' swell-a') : ''}`} role="tablist" aria-label="Progresso">
-        <span className="seg-bubble" aria-hidden="true" style={{ transform: tab === 'corpo' ? 'translateX(calc(100% + 4px))' : 'none' }} />
-        <button type="button" role="tab" aria-selected={tab === 'cargas'} className={tab === 'cargas' ? 'on' : ''} onClick={() => pick('cargas')}>
-          Cargas
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'corpo'} className={tab === 'corpo' ? 'on' : ''} onClick={() => pick('corpo')}>
-          Corpo
-        </button>
-      </div>
       <div className={`seg-panel ${tab === 'cargas' ? enter : ''}`} hidden={tab !== 'cargas'}>
         <LoadsPanel />
       </div>

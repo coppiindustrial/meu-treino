@@ -92,8 +92,10 @@
           started = true;
           window.__splashAt = performance.now();
           if (still) return splash.classList.add('still');
-          var timing = { duration: 330, delay: 120, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' };
-          mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], timing);
+          var out = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+          // Ícone: sai devagar e acelera (o primeiro quadro costuma atrasar; com saída rápida, ele dava um pulo
+          // de ~9 px de uma vez e parecia travar). Termina antes do app montar (INTRO_MS em splash.ts).
+          mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], { duration: 400, delay: 120, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' });
           for (var i = 0; i < letters.length; i++) {
             var d = Number(letters[i].getAttribute('data-d'));
             letters[i].animate(
@@ -101,7 +103,7 @@
                 { opacity: 0, transform: 'translateX(' + d * 0.64 + 'em)', filter: 'blur(6px)' },
                 { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
               ],
-              { duration: 420, delay: 120, easing: timing.easing, fill: 'both' },
+              { duration: 420, delay: 120, easing: out, fill: 'both' },
             );
           }
         };

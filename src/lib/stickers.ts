@@ -129,7 +129,7 @@ const DOW_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', '
 
 /* ------------------------------------------------------------ Desenho */
 
-const FONT = '"Inter Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+const FONT = '"Manrope Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 /** Margem em volta do desenho, para a sombra não ser cortada. */
 const PAD = 22;
 /** Respiro dentro do cartão escuro (opção com fundo). */
@@ -628,7 +628,7 @@ const specs: Record<StickerKind, (m: CanvasRenderingContext2D, d: StickerData, s
 export async function stickerFontsReady(): Promise<void> {
   if (!document.fonts) return;
   try {
-    await Promise.all([300, 500, 600, 700].map((wt) => document.fonts.load(`${wt} 20px "Inter Variable"`)));
+    await Promise.all([300, 500, 600, 700].map((wt) => document.fonts.load(`${wt} 20px "Manrope Variable"`)));
   } catch {
     // sem a fonte, vai a do sistema
   }
