@@ -43,9 +43,9 @@ export function Progress() {
 
   return (
     <main className="screen tight">
-      {/* Faixa cinza presa no topo com o título e as abas de fora a fora (como as do Hevy): a escolhida em azul,
-          com o traço azul embaixo que desliza de uma metade para a outra. */}
-      <header className="tab-head band-head">
+      {/* Título e as abas de fora a fora (como as do Hevy), presos no topo: a escolhida em azul, com o traço azul
+          embaixo que desliza de uma metade para a outra, e uma linha fina embaixo das abas. */}
+      <header className="tab-head tabs-head">
         <h1 className="h1">Progresso</h1>
         {tab === 'corpo' && (
           <Link to="/progresso/medidas/nova" className="glass circle" aria-label="Registrar medidas">

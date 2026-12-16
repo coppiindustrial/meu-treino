@@ -133,7 +133,7 @@ export function Summary() {
     <main className="screen no-tabs">
       {/* Faixa cinza presa no topo (como a do Progresso): voltar, o nome e a data do treino à esquerda, enviar
           e editar (só o lápis) à direita; embaixo, as abas Lista | Detalhado. O resumo fica abaixo das abas. */}
-      <header className="tab-head band-head sum-head" style={items.length > 0 ? undefined : { paddingBottom: 8 }}>
+      <header className="tab-head tabs-head band-head sum-head" style={items.length > 0 ? undefined : { paddingBottom: 8 }}>
         {justFinished ? (
           <button type="button" className="glass circle" aria-label="Fechar" onClick={() => go('/', { dir: 'back', replace: true })}>
             <Icon name="x" size={20} />

@@ -8174,21 +8174,25 @@ html.vt-running .screen.session-live > .topbar {
 }
 
 
-/* ------------------------------------------------------------ Faixa cinza com abas de fora a fora (como o Hevy) */
+/* ------------------------------------------------------------ Cabeçalho com abas de fora a fora (como o Hevy) */
 
-/* Cabeçalho em faixa cinza lisa (a mesma do topo do treino) com o título e, embaixo, as abas (Cargas | Corpo
-   no Progresso, Lista | Detalhado no treino concluído). Continua presa no topo ao rolar; sem desfoque nem
-   linha (a faixa já separa). */
-.screen > .tab-head.band-head,
-html.rolou .screen > .tab-head.band-head,
-html.vt-running .screen > .tab-head.band-head {
+/* O título em cima e, embaixo, as abas (Cargas | Corpo no Progresso, Lista | Detalhado no treino concluído),
+   presos no topo ao rolar. Sem a linha que aparece ao rolar: as abas já separam. */
+.screen > .tab-head.tabs-head,
+html.rolou .screen > .tab-head.tabs-head {
   flex-wrap: wrap;
   row-gap: 10px;
   padding-bottom: 0;
+  box-shadow: none;
+}
+
+/* Treino concluído: tudo numa faixa cinza lisa (a mesma do topo do treino), sem desfoque. */
+.screen > .tab-head.band-head,
+html.rolou .screen > .tab-head.band-head,
+html.vt-running .screen > .tab-head.band-head {
   background: #1c1c1e;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: none;
 }
 
 .line-tabs {
@@ -8231,17 +8235,26 @@ html.vt-running .screen > .tab-head.band-head {
 }
 
 /* 16 px até o conteúdo: no Progresso os blocos da tela já ficam a 12 px; no treino concluído, a 16. */
-.screen > .tab-head.band-head {
+.screen > .tab-head.tabs-head {
   margin-bottom: 4px;
 }
 
-.screen.no-tabs > .tab-head.band-head {
+.screen.no-tabs > .tab-head.tabs-head {
   margin-bottom: 0;
 }
 
-/* As abas ocupam uma linha inteira da faixa (que quebra em duas: título e abas). */
-.band-head > .line-tabs {
+/* As abas ocupam uma linha inteira do cabeçalho (que quebra em duas: título e abas). */
+.tabs-head > .line-tabs {
   flex: 0 0 calc(100% + 40px);
+}
+
+/* Progresso (no preto): linha fina embaixo das abas, de fora a fora; o traço azul fica por cima dela. */
+.tabs-head:not(.band-head) > .line-tabs {
+  border-bottom: 1px solid #2c2c2e;
+}
+
+.tabs-head:not(.band-head) > .line-tabs > .line-tabs-bar {
+  bottom: -1px;
 }
 
 /* Treino concluído: a faixa começa colada no relógio, com os botões 8 px abaixo (como no Progresso). */
