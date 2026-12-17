@@ -39,7 +39,8 @@ export function historyDepth(): number {
   return typeof idx === 'number' ? idx : 0;
 }
 
-export type NavDir = 'forward' | 'back' | 'tab' | 'none';
+/** 'up' e 'down': uma tela que sobe de baixo cobrindo a atual e depois desce (ex.: Editar treino). */
+export type NavDir = 'forward' | 'back' | 'tab' | 'none' | 'up' | 'down';
 
 /** Telas com o menu de baixo (as abas). */
 export function isTabRoute(pathname: string): boolean {
@@ -77,8 +78,10 @@ type DocWithVT = Document & {
  * Troca de tela com animação (View Transitions). A tela antiga fica "congelada"
  * enquanto a nova carrega os dados, e então desliza. Sem suporte, troca na hora.
  * `to` (o endereço de destino, quando se sabe) diz se a tela nova tem o menu de baixo.
+ * `ready` serve para trocas dentro da mesma tela (ex.: entrar na edição do treino): diz quando o
+ * React já desenhou a versão nova, para a animação não esperar o <main> ser trocado.
  */
-export function withTransition(dir: NavDir, update: () => void, to?: string): void {
+export function withTransition(dir: NavDir, update: () => void, to?: string, ready?: () => boolean): void {
   const doc = document as DocWithVT;
   // Abas e seletores trocam na hora (a bolha já anda no toque); só as telas internas deslizam.
   if (dir === 'tab' || dir === 'none') {
@@ -87,7 +90,11 @@ export function withTransition(dir: NavDir, update: () => void, to?: string): vo
     return;
   }
   // Um segundo toque no meio da troca (ex.: tocar duas vezes no voltar) é ignorado: voltaria duas telas.
-  if (sliding) return;
+  // Subir/descer só liga ou desliga algo na mesma tela: aí troca na hora, sem animação, para não perder o toque.
+  if (sliding) {
+    if (dir === 'up' || dir === 'down') update();
+    return;
+  }
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!doc.startViewTransition || reduce) {
     update();
@@ -118,7 +125,7 @@ export function withTransition(dir: NavDir, update: () => void, to?: string): vo
   const vt = doc.startViewTransition(async () => {
     clearTimeout(fallback);
     run();
-    await screenReady(fromHash, fromMain);
+    await screenReady(fromHash, fromMain, ready);
     // Voltando para uma aba: o menu que acabou de aparecer vai na foto da tela nova.
     if (!hadTabs && document.querySelector('.tabbar-inner')) flatTabbar();
   }) as { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> } | undefined;
@@ -145,16 +152,16 @@ export function withTransition(dir: NavDir, update: () => void, to?: string): vo
  * O endereço muda antes de o React desenhar a tela nova, então também espera o <main> antigo sair;
  * senão a "foto" da tela nova era a antiga, e a nova só aparecia de repente no fim.
  */
-async function screenReady(fromHash: string, fromMain: Element | null): Promise<void> {
+async function screenReady(fromHash: string, fromMain: Element | null, ready?: () => boolean): Promise<void> {
   const start = performance.now();
   for (;;) {
     const elapsed = performance.now() - start;
     if (elapsed > 700) return;
     // Uma troca que não muda o endereço não precisa esperar por isso.
-    const moved = window.location.hash !== fromHash || elapsed > 120;
+    const moved = !!ready || window.location.hash !== fromHash || elapsed > 120;
     const main = document.querySelector('main');
     // A mesma tela com outro conteúdo (ex.: outro exercício) pode reaproveitar o <main>.
-    const replaced = main !== fromMain || elapsed > 150;
+    const replaced = ready ? ready() : main !== fromMain || elapsed > 150;
     const partLoading = !!main && [...main.querySelectorAll('[data-loading]')].some((el) => !el.closest('[hidden]'));
     if (moved && replaced && main && main.childElementCount > 0 && !main.hasAttribute('data-loading') && !partLoading) return;
     await new Promise((r) => setTimeout(r, 16));

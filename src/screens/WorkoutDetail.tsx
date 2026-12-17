@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ActionMenu, MenuGroup, MenuItem } from '../components/ActionMenu';
 import { useDialogs } from '../components/Dialogs';
@@ -41,7 +41,7 @@ import {
   updateWorkoutItem,
 } from '../lib/repo';
 import type { PlannedSet, RepMode, Workout, WorkoutItem } from '../lib/types';
-import { clearAdded, useSlideNavigate, wasAdded } from '../lib/nav';
+import { clearAdded, useSlideNavigate, wasAdded, withTransition } from '../lib/nav';
 import { duration, num } from '../lib/format';
 import { workoutHistory, type WorkoutRun } from '../lib/stats';
 import { TrendSummary, type TrendMetric } from '../components/TrendSummary';
@@ -167,6 +167,15 @@ export function WorkoutDetail() {
     void snapshotWorkout(workoutId).then((snap) => snap && writeSnap(workoutId, snap));
   }, [editing, workoutId]);
 
+  // A tela de editar abre no topo; ao sair dela, a tela do treino volta ao ponto onde estava.
+  const backY = useRef<number | null>(null);
+  const wasEditing = useRef(editing);
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing && backY.current !== null) window.scrollTo(0, backY.current);
+    if (!editing) backY.current = null;
+    wasEditing.current = editing;
+  }, [editing]);
+
   // Depois de adicionar exercícios (volta do seletor com o aviso, ou ?novo=1), abre em edição e
   // rola até o fim para mostrar os novos.
   const [cameBack] = useState(() => wasAdded(workoutId));
@@ -194,11 +203,21 @@ export function WorkoutDetail() {
     );
   }
 
+  // A tela de editar sobe de baixo cobrindo a do treino, que fica parada e escurece atrás; ao sair, desce.
   const setEditing = (on: boolean) => {
     const next = new URLSearchParams(params);
     if (on) next.set('editar', '1');
     else next.delete('editar');
-    setParams(next, { replace: true });
+    if (on) backY.current = window.scrollY;
+    withTransition(
+      on ? 'up' : 'down',
+      () => {
+        setParams(next, { replace: true });
+        if (on) window.scrollTo(0, 0);
+      },
+      undefined,
+      () => !!document.querySelector('main[data-editing]') === on,
+    );
   };
 
   const saveMeta = async (newLetter = letter) => {
@@ -290,7 +309,7 @@ export function WorkoutDetail() {
   const avgMinutes = timed.length ? timed.reduce((sum, r) => sum + (r.minutes ?? 0), 0) / timed.length : null;
 
   return (
-    <main className={`screen no-tabs ${!editing && items.length > 0 ? 'with-dock' : ''}`}>
+    <main className={`screen no-tabs ${!editing && items.length > 0 ? 'with-dock' : ''}`} data-editing={editing ? '' : undefined}>
       {editing ? (
         <TopBar
           left={

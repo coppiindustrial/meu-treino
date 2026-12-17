@@ -2593,6 +2593,57 @@ html[data-nav='tab']::view-transition-new(root) {
   animation: 0.2s ease both vt-fade-in;
 }
 
+/* Editar treino: a tela de editar sobe de baixo e cobre a do treino, que fica parada e escurece atrás;
+   ao sair, ela desce e a do treino clareia de volta. Curva das janelas do iPhone (arranca rápido, assenta devagar). */
+html[data-nav='up']::view-transition-new(root) {
+  animation: 0.46s cubic-bezier(0.32, 0.72, 0, 1) both vt-rise;
+  z-index: 2;
+}
+
+html[data-nav='up']::view-transition-old(root) {
+  animation: 0.46s cubic-bezier(0.32, 0.72, 0, 1) both vt-dim;
+}
+
+html[data-nav='down']::view-transition-old(root) {
+  animation: 0.38s cubic-bezier(0.32, 0.72, 0, 1) both vt-sink;
+  z-index: 2;
+}
+
+html[data-nav='down']::view-transition-new(root) {
+  animation: 0.38s cubic-bezier(0.32, 0.72, 0, 1) both vt-undim;
+}
+
+/* Subindo ou descendo, o botão fixo ("Iniciar treino") vai na foto da tela do treino: escurece com ela e
+   fica embaixo da tela de editar, em vez de sumir no toque ou aparecer por cima dela. */
+html[data-nav='up'] .dock,
+html[data-nav='down'] .dock {
+  view-transition-name: none;
+}
+
+@keyframes vt-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-dim {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes vt-undim {
+  from {
+    opacity: 0.55;
+  }
+}
+
 /* Cargas | Corpo: as duas partes ficam montadas; a que entra desliza do lado do botão tocado. */
 .seg-panel {
   display: flex;
