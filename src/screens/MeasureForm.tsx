@@ -152,8 +152,8 @@ export function MeasureForm() {
     <main className="screen no-tabs">
       <TopBar
         left={
-          <button type="button" className="glass circle" aria-label="Cancelar" onClick={() => go(-1)}>
-            <Icon name="x" size={20} />
+          <button type="button" className="glass pill accent-text" onClick={() => go(-1)}>
+            Cancelar
           </button>
         }
         title={data.entry ? 'Editar medidas' : 'Registrar medidas'}

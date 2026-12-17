@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
-import { afterSplashIntro, hideSplash } from './lib/splash';
+import { afterSplashIntro, hideSplash, reloadForUpdate } from './lib/splash';
 import { installTouchFeedback } from './lib/touch';
 import { installViewportFix } from './lib/viewport';
 
@@ -37,9 +37,10 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', releaseFocus);
 
-// Procura versão nova ao abrir, ao voltar para o app e a cada hora.
+// Procura versão nova ao abrir, ao voltar para o app e a cada hora, e recarrega quando ela é instalada.
 registerSW({
   immediate: true,
+  onNeedReload: reloadForUpdate,
   onRegisteredSW(_url, registration) {
     if (!registration) return;
     const check = () => {

@@ -16,7 +16,7 @@
     <title>Meu Treino</title>
     <!-- Abertura: o logo sobe e o nome chega com as letras espaçadas e se juntando (cerca de 1 s).
          O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora.
-         Só deslocamento, opacidade e desfoque, que a placa de vídeo anima sozinha: não trava enquanto o app carrega. -->
+         Só deslocamento, opacidade e desfoque, que a placa de vídeo anima sozinha, e só com o aparelho livre (script abaixo). -->
     <style>
       @font-face {
         font-family: 'Bebas Neue';
@@ -78,37 +78,92 @@
   <body>
     <div id="splash" aria-hidden="true"><!--splash-logo--><div class="name"><span data-d="-5">C</span><span data-d="-4">O</span><span data-d="-3">P</span><span data-d="-2">P</span><span data-d="-1">I</span> <span data-d="1">G</span><span data-d="2">A</span><span data-d="3">I</span><span data-d="4">N</span><span data-d="5">S</span></div></div>
     <script>
-      // A animação começa quando a fonte do nome está pronta (ela vem no próprio HTML, então é na hora).
-      // Cada letra sai do ponto onde estaria com as letras bem espaçadas (data-d: distância até o meio) e vem
-      // para o lugar, nítida; o logo sobe 24 px. Com "menos movimento" ligado no aparelho, já aparece pronto.
+      // O logo aparece parado no meio e depois sobe 24 px enquanto o nome chega: cada letra sai de onde estaria
+      // com as letras bem espaçadas (data-d: distância até o meio) e vem para o lugar, nítida.
+      // A subida só começa com o aparelho livre: o código do app já carregou (o app avisa por __splashGo) e
+      // dois quadros seguidos saíram no tempo certo. E o app só monta quando ela termina (__splashIntro).
+      // Antes ela começava com o código ainda carregando e o app montava pelo relógio, às vezes no fim da
+      // subida, e o ícone subia travando. Com "menos movimento" ligado, ou ao recarregar para usar uma versão
+      // nova, já aparece pronta, parada.
       (function () {
         var splash = document.getElementById('splash');
         var mark = splash.querySelector('.mark');
         var letters = splash.querySelectorAll('.name span');
-        var still = !mark || !mark.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var again = false;
+        try {
+          again = sessionStorage.getItem('splash-still') === '1';
+          sessionStorage.removeItem('splash-still');
+        } catch (e) {}
+        var still = again || !mark || !mark.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
         var started = false;
-        var go = function () {
+        var waiting = false;
+        var fontOk = false;
+        var appOk = false;
+        var done;
+        window.__splashIntro = new Promise(function (resolve) {
+          done = resolve;
+        });
+        var start = function () {
           if (started) return;
           started = true;
-          window.__splashAt = performance.now();
-          if (still) return splash.classList.add('still');
+          if (still) {
+            splash.classList.add('still');
+            return done();
+          }
           var out = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-          // Ícone: sai devagar e acelera (o primeiro quadro costuma atrasar; com saída rápida, ele dava um pulo
-          // de ~9 px de uma vez e parecia travar). Termina antes do app montar (INTRO_MS em splash.ts).
-          mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], { duration: 400, delay: 120, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' });
+          // Ícone: sai devagar e acelera, para o primeiro quadro (que costuma atrasar) não dar um pulo.
+          var anims = [mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], { duration: 400, delay: 120, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' })];
           for (var i = 0; i < letters.length; i++) {
             var d = Number(letters[i].getAttribute('data-d'));
-            letters[i].animate(
-              [
-                { opacity: 0, transform: 'translateX(' + d * 0.64 + 'em)', filter: 'blur(6px)' },
-                { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
-              ],
-              { duration: 420, delay: 120, easing: out, fill: 'both' },
+            anims.push(
+              letters[i].animate(
+                [
+                  { opacity: 0, transform: 'translateX(' + d * 0.64 + 'em)', filter: 'blur(6px)' },
+                  { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
+                ],
+                { duration: 420, delay: 120, easing: out, fill: 'both' },
+              ),
             );
           }
+          var end = function () {
+            done();
+          };
+          Promise.all(
+            anims.map(function (a) {
+              return a.finished;
+            }),
+          ).then(end, end);
+          // Com a tela escondida a animação não anda: o app monta assim mesmo.
+          setTimeout(end, 1200);
         };
-        if (document.fonts && document.fonts.load) document.fonts.load('38px "Bebas Neue"').then(go, go);
-        setTimeout(go, 250);
+        var tryStart = function () {
+          if (started || waiting || !fontOk || !appOk) return;
+          waiting = true;
+          var last = 0;
+          var calm = 0;
+          var tick = function (t) {
+            if (started) return;
+            calm = last && t - last < 25 ? calm + 1 : 0;
+            last = t;
+            if (calm >= 2) start();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          setTimeout(start, 600);
+        };
+        if (still) start();
+        window.__splashGo = function () {
+          appOk = true;
+          tryStart();
+        };
+        var fontReady = function () {
+          fontOk = true;
+          tryStart();
+        };
+        if (document.fonts && document.fonts.load) document.fonts.load('38px "Bebas Neue"').then(fontReady, fontReady);
+        setTimeout(fontReady, 250);
+        // O app não avisou (erro ao carregar o código): anima assim mesmo.
+        setTimeout(window.__splashGo, 5000);
       })();
     </script>
     <div id="root"></div>
