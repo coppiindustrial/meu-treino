@@ -291,65 +291,67 @@ export function WorkoutDetail() {
 
   return (
     <main className={`screen no-tabs ${!editing && items.length > 0 ? 'with-dock' : ''}`}>
-      <TopBar
-        left={
-          editing ? (
+      {editing ? (
+        <TopBar
+          left={
             <button type="button" className="glass pill accent-text" onClick={cancelEditing}>
               Cancelar
             </button>
-          ) : (
-            <BackButton to={program ? `/ficha/${program.id}` : '/treinos'} />
-          )
-        }
-        title={editing ? 'Editar treino' : 'Treino'}
-        right={
-          editing ? (
+          }
+          title="Editar treino"
+          right={
             <button type="button" className="pill-primary" onClick={finishEditing}>
               Atualizar
             </button>
-          ) : (
-            <div className="head-actions">
-              <Link to={`/treino/${workout.id}/adicionar`} className="glass circle" aria-label="Adicionar exercício">
-                <Icon name="plus" size={22} stroke={2.4} />
-              </Link>
-              <button type="button" className="glass circle" aria-label="Opções do treino" onClick={() => setMenuOpen(true)}>
-                <Icon name="more" size={22} />
-              </button>
-            </div>
-          )
-        }
-      />
-
-      {!editing ? (
-        <div className="stack">
-          <div className="col">
-            <h1 className="h1">{workout.name}</h1>
-            <span className="small muted">
+          }
+        />
+      ) : (
+        /* Faixa cinza presa no topo (a mesma do treino concluído): voltar, o nome do treino e a rotina à esquerda,
+           + e ⋯ à direita; embaixo, as abas Lista | Séries de fora a fora. */
+        <header className="tab-head tabs-head band-head sum-head" style={items.length > 0 ? undefined : { paddingBottom: 8 }}>
+          <BackButton to={program ? `/ficha/${program.id}` : '/treinos'} />
+          <div className="sum-head-title">
+            <h1>{workout.name}</h1>
+            <span>
               Treino {workout.letter}
               {program ? ` · ${program.name}` : ''}
             </span>
           </div>
+          <div className="head-actions">
+            <Link to={`/treino/${workout.id}/adicionar`} className="glass circle" aria-label="Adicionar exercício">
+              <Icon name="plus" size={22} stroke={2.4} />
+            </Link>
+            <button type="button" className="glass circle" aria-label="Opções do treino" onClick={() => setMenuOpen(true)}>
+              <Icon name="more" size={22} />
+            </button>
+          </div>
+          {items.length > 0 && (
+            <div className="line-tabs" role="tablist" aria-label="Ver os exercícios em">
+              <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'on' : ''} onClick={() => pickView('lista')}>
+                Lista
+              </button>
+              <button type="button" role="tab" aria-selected={view === 'series'} className={view === 'series' ? 'on' : ''} onClick={() => pickView('series')}>
+                Séries
+              </button>
+              <span className="line-tabs-bar" aria-hidden="true" style={{ transform: view === 'series' ? 'translateX(100%)' : 'none' }} />
+            </div>
+          )}
+        </header>
+      )}
+
+      {!editing ? (
+        <div className="stack">
           <WorkoutTrend runs={runs} />
           {items.length > 0 && (
-            <div className="routine-totals-row">
-              <div className={`list-seg ${view === 'series' ? 'second' : ''}`} role="group" aria-label="Ver os exercícios em">
-                <button type="button" className={view === 'lista' ? 'on' : ''} aria-pressed={view === 'lista'} onClick={() => pickView('lista')}>
-                  Lista
-                </button>
-                <button type="button" className={view === 'series' ? 'on' : ''} aria-pressed={view === 'series'} onClick={() => pickView('series')}>
-                  Séries
-                </button>
-              </div>
-              <span className="small muted routine-totals">
-                <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
-                {avgMinutes !== null && (
-                  <>
-                    {' '}
-                    · <b>~{duration(avgMinutes)}</b>
-                  </>
-                )}
-              </span>
-            </div>
+            <span className="small muted routine-totals">
+              <b>{items.length}</b> {items.length === 1 ? 'exercício' : 'exercícios'} · <b>{setCount}</b> {setCount === 1 ? 'série' : 'séries'}
+              {avgMinutes !== null && (
+                <>
+                  {' '}
+                  · <b>~{duration(avgMinutes)}</b>
+                </>
+              )}
+            </span>
           )}
         </div>
       ) : (

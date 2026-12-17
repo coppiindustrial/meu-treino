@@ -4107,15 +4107,7 @@ body:has(.session-strip) .rest-bar {
   white-space: nowrap;
 }
 
-/* A chave "Lista | Séries" na frente, encostada à esquerda numa linha só dela, e os totais embaixo.
-   A mesma chave (list-seg, em cápsula) serve também para "Corpo | Lista" em Tudo que você mede. */
-.routine-totals-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
+/* Chave em cápsula "Corpo | Lista" em Tudo que você mede. */
 .list-seg {
   position: relative;
   display: grid;
@@ -8176,8 +8168,8 @@ html.vt-running .screen.session-live > .topbar {
 
 /* ------------------------------------------------------------ Cabeçalho com abas de fora a fora (como o Hevy) */
 
-/* O título em cima e, embaixo, as abas (Cargas | Corpo no Progresso, Lista | Detalhado no treino concluído),
-   presos no topo ao rolar. Sem a linha que aparece ao rolar: as abas já separam. */
+/* O título em cima e, embaixo, as abas (Cargas | Corpo no Progresso, Lista | Séries no treino,
+   Lista | Detalhado no treino concluído), presos no topo ao rolar. Sem a linha que aparece ao rolar: as abas já separam. */
 .screen > .tab-head.tabs-head,
 html.rolou .screen > .tab-head.tabs-head {
   flex-wrap: wrap;
@@ -8186,7 +8178,7 @@ html.rolou .screen > .tab-head.tabs-head {
   box-shadow: none;
 }
 
-/* Treino concluído: tudo numa faixa cinza lisa (a mesma do topo do treino), sem desfoque. */
+/* Treino e treino concluído: tudo numa faixa cinza lisa (a mesma do topo do treino em andamento), sem desfoque. */
 .screen > .tab-head.band-head,
 html.rolou .screen > .tab-head.band-head,
 html.vt-running .screen > .tab-head.band-head {
