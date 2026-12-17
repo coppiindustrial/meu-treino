@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
-import { afterSplashIntro, hideSplash, reloadForUpdate } from './lib/splash';
+import { hideSplash, reloadForUpdate } from './lib/splash';
 import { installTouchFeedback } from './lib/touch';
 import { installViewportFix } from './lib/viewport';
 
@@ -53,12 +53,11 @@ registerSW({
   },
 });
 
-// O app monta quando a animação da abertura termina, e a abertura sai quando a primeira tela estiver pronta.
-afterSplashIntro(() =>
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  ),
+// O app monta na hora, por baixo da abertura (o logo sobe sozinho, pelo CSS), e a abertura sai quando a
+// primeira tela estiver pronta e o nome já tiver se juntado.
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
 );
 hideSplash();

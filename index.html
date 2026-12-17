@@ -14,9 +14,11 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <title>Meu Treino</title>
-    <!-- Abertura: o logo sobe e o nome chega com as letras espaçadas e se juntando (cerca de 1 s).
-         O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora.
-         Só deslocamento, opacidade e desfoque, que a placa de vídeo anima sozinha, e só com o aparelho livre (script abaixo). -->
+    <!-- Abertura: o logo já aparece subindo e vai cada vez mais devagar, sem parar, enquanto o nome chega com as
+         letras espaçadas e se juntando; no meio da subida a abertura clareia e a primeira tela aparece por baixo.
+         As animações estão aqui no CSS para começarem no primeiro quadro, sem esperar o código do app (que monta
+         enquanto o logo sobe). Só deslocamento, opacidade e desfoque, que o aparelho anima sem depender da página.
+         O logo e a fonte entram no próprio HTML na hora de gerar o app (vite.config.ts), para aparecerem na hora. -->
     <style>
       @font-face {
         font-family: 'Bebas Neue';
@@ -41,6 +43,7 @@
         margin: -32px 0 0 -32px;
         color: #fff;
         will-change: transform;
+        animation: splash-rise 1s cubic-bezier(0.25, 0.45, 0.55, 0.9) both;
       }
       #splash .name {
         position: absolute;
@@ -55,115 +58,160 @@
         text-align: center;
         white-space: nowrap;
       }
+      /* Cada letra sai de onde estaria com as letras bem espaçadas (data-d: distância até o meio) e vem para o lugar, nítida. */
       #splash .name span {
         display: inline-block;
-        opacity: 0;
         will-change: transform, opacity, filter;
+        animation-duration: 0.46s;
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        animation-delay: 0.06s;
+        animation-fill-mode: both;
+      }
+      #splash .name span[data-d='-5'] {
+        animation-name: splash-l-5;
+      }
+      #splash .name span[data-d='-4'] {
+        animation-name: splash-l-4;
+      }
+      #splash .name span[data-d='-3'] {
+        animation-name: splash-l-3;
+      }
+      #splash .name span[data-d='-2'] {
+        animation-name: splash-l-2;
+      }
+      #splash .name span[data-d='-1'] {
+        animation-name: splash-l-1;
+      }
+      #splash .name span[data-d='1'] {
+        animation-name: splash-l1;
+      }
+      #splash .name span[data-d='2'] {
+        animation-name: splash-l2;
+      }
+      #splash .name span[data-d='3'] {
+        animation-name: splash-l3;
+      }
+      #splash .name span[data-d='4'] {
+        animation-name: splash-l4;
+      }
+      #splash .name span[data-d='5'] {
+        animation-name: splash-l5;
+      }
+      @keyframes splash-rise {
+        to {
+          transform: translateY(-30px);
+        }
+      }
+      @keyframes splash-l-5 {
+        from {
+          opacity: 0;
+          transform: translateX(-3.2em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l-4 {
+        from {
+          opacity: 0;
+          transform: translateX(-2.56em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l-3 {
+        from {
+          opacity: 0;
+          transform: translateX(-1.92em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l-2 {
+        from {
+          opacity: 0;
+          transform: translateX(-1.28em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l-1 {
+        from {
+          opacity: 0;
+          transform: translateX(-0.64em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l1 {
+        from {
+          opacity: 0;
+          transform: translateX(0.64em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l2 {
+        from {
+          opacity: 0;
+          transform: translateX(1.28em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l3 {
+        from {
+          opacity: 0;
+          transform: translateX(1.92em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l4 {
+        from {
+          opacity: 0;
+          transform: translateX(2.56em);
+          filter: blur(6px);
+        }
+      }
+      @keyframes splash-l5 {
+        from {
+          opacity: 0;
+          transform: translateX(3.2em);
+          filter: blur(6px);
+        }
+      }
+      /* Recarregando para usar uma versão nova, ou com "menos movimento" ligado: já aparece pronta, parada. */
+      #splash.still .mark,
+      #splash.still .name span[data-d] {
+        animation: none;
       }
       #splash.still .mark {
         transform: translateY(-24px);
       }
-      #splash.still .name span {
-        opacity: 1;
+      @media (prefers-reduced-motion: reduce) {
+        #splash .mark,
+        #splash .name span[data-d] {
+          animation: none;
+        }
+        #splash .mark {
+          transform: translateY(-24px);
+        }
       }
       #splash.out {
         opacity: 0;
-        transform: scale(1.03);
-        transition:
-          opacity 0.15s ease-out,
-          transform 0.15s ease-out;
+        transition: opacity 0.32s cubic-bezier(0.42, 0, 0.58, 1);
       }
     </style>
   </head>
   <body>
     <div id="splash" aria-hidden="true"><!--splash-logo--><div class="name"><span data-d="-5">C</span><span data-d="-4">O</span><span data-d="-3">P</span><span data-d="-2">P</span><span data-d="-1">I</span> <span data-d="1">G</span><span data-d="2">A</span><span data-d="3">I</span><span data-d="4">N</span><span data-d="5">S</span></div></div>
     <script>
-      // O logo aparece parado no meio e depois sobe 24 px enquanto o nome chega: cada letra sai de onde estaria
-      // com as letras bem espaçadas (data-d: distância até o meio) e vem para o lugar, nítida.
-      // A subida só começa com o aparelho livre: o código do app já carregou (o app avisa por __splashGo) e
-      // dois quadros seguidos saíram no tempo certo. E o app só monta quando ela termina (__splashIntro).
-      // Antes ela começava com o código ainda carregando e o app montava pelo relógio, às vezes no fim da
-      // subida, e o ícone subia travando. Com "menos movimento" ligado, ou ao recarregar para usar uma versão
-      // nova, já aparece pronta, parada.
+      // A abertura pode sair quando o nome já se juntou (__splashIntro), com o logo ainda subindo devagar (splash.ts).
+      // Ao recarregar para usar uma versão nova, ela já aparece pronta, parada: antes, recomeçava do meio.
       (function () {
         var splash = document.getElementById('splash');
-        var mark = splash.querySelector('.mark');
-        var letters = splash.querySelectorAll('.name span');
-        var again = false;
+        var still = false;
         try {
-          again = sessionStorage.getItem('splash-still') === '1';
+          still = sessionStorage.getItem('splash-still') === '1';
           sessionStorage.removeItem('splash-still');
         } catch (e) {}
-        var still = again || !mark || !mark.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var started = false;
-        var waiting = false;
-        var fontOk = false;
-        var appOk = false;
-        var done;
+        if (still) splash.classList.add('still');
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) still = true;
         window.__splashIntro = new Promise(function (resolve) {
-          done = resolve;
+          setTimeout(resolve, still ? 0 : 620);
         });
-        var start = function () {
-          if (started) return;
-          started = true;
-          if (still) {
-            splash.classList.add('still');
-            return done();
-          }
-          var out = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-          // Ícone: sai devagar e acelera, para o primeiro quadro (que costuma atrasar) não dar um pulo.
-          var anims = [mark.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-24px)' }], { duration: 400, delay: 120, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' })];
-          for (var i = 0; i < letters.length; i++) {
-            var d = Number(letters[i].getAttribute('data-d'));
-            anims.push(
-              letters[i].animate(
-                [
-                  { opacity: 0, transform: 'translateX(' + d * 0.64 + 'em)', filter: 'blur(6px)' },
-                  { opacity: 1, transform: 'translateX(0)', filter: 'blur(0px)' },
-                ],
-                { duration: 420, delay: 120, easing: out, fill: 'both' },
-              ),
-            );
-          }
-          var end = function () {
-            done();
-          };
-          Promise.all(
-            anims.map(function (a) {
-              return a.finished;
-            }),
-          ).then(end, end);
-          // Com a tela escondida a animação não anda: o app monta assim mesmo.
-          setTimeout(end, 1200);
-        };
-        var tryStart = function () {
-          if (started || waiting || !fontOk || !appOk) return;
-          waiting = true;
-          var last = 0;
-          var calm = 0;
-          var tick = function (t) {
-            if (started) return;
-            calm = last && t - last < 25 ? calm + 1 : 0;
-            last = t;
-            if (calm >= 2) start();
-            else requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          setTimeout(start, 600);
-        };
-        if (still) start();
-        window.__splashGo = function () {
-          appOk = true;
-          tryStart();
-        };
-        var fontReady = function () {
-          fontOk = true;
-          tryStart();
-        };
-        if (document.fonts && document.fonts.load) document.fonts.load('38px "Bebas Neue"').then(fontReady, fontReady);
-        setTimeout(fontReady, 250);
-        // O app não avisou (erro ao carregar o código): anima assim mesmo.
-        setTimeout(window.__splashGo, 5000);
       })();
     </script>
     <div id="root"></div>

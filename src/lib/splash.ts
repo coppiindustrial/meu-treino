@@ -1,38 +1,26 @@
 type SplashWindow = Window & {
-  /** Avisa a abertura (index.html) que o código do app carregou: a animação pode começar. */
-  __splashGo?: () => void;
-  /** Termina quando a animação de entrada acabou. */
+  /** Termina quando o nome já se juntou e a abertura pode sair (index.html). */
   __splashIntro?: Promise<void>;
 };
 
-/** Depois que a animação termina, o nome fica pelo menos este tempo na tela antes de a abertura sair. */
-const HOLD_MS = 200;
+/** Quanto da subida do logo (1 s, no CSS do index.html) passa antes de a abertura começar a sumir. */
+const HANDOFF_MS = 620;
+/** Tempo do sumiço (transição de #splash.out). */
+const OUT_MS = 320;
 
 /**
- * Chama `fn` (montar o app) depois da animação de entrada. A abertura só anima quando o código do app
- * já carregou (este aviso) e o app só monta quando ela termina: durante a subida do ícone o aparelho fica
- * livre. Sem abertura, chama na hora.
- */
-export function afterSplashIntro(fn: () => void): void {
-  const w = window as SplashWindow;
-  const intro = w.__splashIntro;
-  if (!document.getElementById('splash') || !intro) return fn();
-  w.__splashGo?.();
-  // Um respiro depois do fim, para o último quadro da animação sair antes do trabalho de montar.
-  void intro.then(() => setTimeout(fn, 32));
-}
-
-/**
- * Tira a abertura (o logo e o nome no index.html) quando a primeira tela já tem conteúdo e a animação
- * terminou há pelo menos HOLD_MS; no máximo 3 s depois de o app carregar.
+ * Tira a abertura (o logo e o nome no index.html) quando a primeira tela já tem conteúdo e o nome já se
+ * juntou; o logo segue subindo devagar enquanto ela some, sem parar. No máximo 3 s depois de o app carregar.
  */
 export function hideSplash(): void {
   const splash = document.getElementById('splash');
   if (!splash) return;
   const loaded = performance.now();
-  let introEnd: number | undefined;
+  // O ponto da subida vem da própria animação; sem ela (parada, ou navegador sem getAnimations), do relógio.
+  const rise = splash.querySelector('.mark')?.getAnimations?.()[0];
+  let introDone = false;
   void ((window as SplashWindow).__splashIntro ?? Promise.resolve()).then(() => {
-    introEnd = performance.now();
+    introDone = true;
   });
   const tick = () => {
     const now = performance.now();
@@ -42,9 +30,11 @@ export function hideSplash(): void {
       main.childElementCount > 0 &&
       !main.hasAttribute('data-loading') &&
       ![...main.querySelectorAll('[data-loading]')].some((el) => !el.closest('[hidden]'));
-    if ((ready && introEnd !== undefined && now - introEnd >= HOLD_MS) || now - loaded > 3000) {
+    const t = rise?.currentTime;
+    const handoff = rise && typeof t === 'number' ? t >= HANDOFF_MS : introDone;
+    if ((ready && handoff) || now - loaded > 3000) {
       splash.classList.add('out');
-      setTimeout(() => splash.remove(), 200);
+      setTimeout(() => splash.remove(), OUT_MS);
       return;
     }
     setTimeout(tick, 16);
@@ -53,7 +43,7 @@ export function hideSplash(): void {
 }
 
 /**
- * Recarrega para usar a versão nova do app. Com a abertura ainda na tela, espera a animação terminar, e a
+ * Recarrega para usar a versão nova do app. Com a abertura ainda na tela, espera o nome se juntar, e a
  * abertura da página nova já aparece pronta, parada: antes, a animação recomeçava do meio da tela.
  */
 export function reloadForUpdate(): void {
