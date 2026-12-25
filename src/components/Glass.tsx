@@ -260,52 +260,19 @@ function monthOf(iso: string): { y: number; m: number } {
 }
 
 /**
- * Menu de vidro da foto: "Tirar foto" abre a câmera direto; "Escolher da fototeca" abre a escolha do iPhone
- * (o iPhone ainda mostra o menuzinho dele nesse caso; um site não consegue pular).
+ * Escolher uma foto. Abre direto o menu do próprio iPhone (Fototeca, Tirar Foto, Escolher Arquivo):
+ * um site não consegue pular esse menu, então um menu nosso antes dele faria escolher duas vezes.
+ * Chame `pick` direto no toque e deixe `input` em algum lugar da tela.
  */
-export function PhotoMenu({
-  open,
-  anchor,
-  onClose,
-  onFile,
-  align = 'center',
-  capture = 'environment',
-  onRemove,
-}: {
-  open: boolean;
-  anchor: HTMLElement | null;
-  onClose: () => void;
-  onFile: (file: File) => void;
-  align?: 'right' | 'left' | 'center';
-  /** Câmera de trás (fotos do corpo) ou da frente (foto do perfil). */
-  capture?: 'environment' | 'user';
-  /** Mostra "Remover foto" quando já tem uma. */
-  onRemove?: () => void;
-}) {
-  const camera = useRef<HTMLInputElement>(null);
-  const library = useRef<HTMLInputElement>(null);
+export function usePhotoPicker(onFile: (file: File) => void): { pick: () => void; input: ReactNode } {
+  const ref = useRef<HTMLInputElement>(null);
   const take = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (f) onFile(f);
   };
-  return (
-    <>
-      <GlassMenu
-        open={open}
-        anchor={anchor}
-        onClose={onClose}
-        align={align}
-        width={280}
-        label="Foto"
-        options={[
-          { key: 'cam', icon: 'camera', label: 'Tirar foto', onSelect: () => camera.current?.click() },
-          { key: 'lib', icon: 'image', label: 'Escolher da fototeca', onSelect: () => library.current?.click() },
-          ...(onRemove ? [{ key: 'del', icon: 'x' as const, label: 'Remover foto', onSelect: onRemove }] : []),
-        ]}
-      />
-      <input ref={camera} type="file" accept="image/*" capture={capture} hidden onChange={take} />
-      <input ref={library} type="file" accept="image/*" hidden onChange={take} />
-    </>
-  );
+  return {
+    pick: () => ref.current?.click(),
+    input: <input ref={ref} type="file" accept="image/*" hidden onChange={take} />,
+  };
 }

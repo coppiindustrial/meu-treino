@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
-import { DatePopover, PhotoMenu } from '../components/Glass';
+import { DatePopover, usePhotoPicker } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { LoadingScreen, TopBar } from '../components/Layout';
 import { MEASURE_HOWTO, MeasureBody, MeasureGuideSheet, type MeasureTag } from '../components/MeasureGuide';
@@ -40,7 +40,14 @@ export function MeasureForm() {
   const [sel, setSel] = useState(MEASURES[0].key);
   const [guideOpen, setGuideOpen] = useState(false);
   // Calendário e menu da foto de vidro: qual está aberto e de onde ele nasce.
-  const [pop, setPop] = useState<{ kind: 'date' | 'photo'; el: HTMLElement } | null>(null);
+  const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null);
+  const picker = usePhotoPicker(async (f) => {
+    try {
+      setPhoto(await compressImage(f, 1100, 0.75));
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Não foi possível usar essa foto');
+    }
+  });
 
   useEffect(() => {
     if (!data || loaded) return;
@@ -165,9 +172,9 @@ export function MeasureForm() {
       />
 
       <div className="list-group">
-        <button type="button" className="list-item m-row" aria-expanded={pop?.kind === 'date'} onClick={(e) => setPop({ kind: 'date', el: e.currentTarget })}>
+        <button type="button" className="list-item m-row" aria-expanded={!!dateAnchor} onClick={(e) => setDateAnchor(e.currentTarget)}>
           <span className="grow">Data</span>
-          <span className="date-btn" aria-expanded={pop?.kind === 'date'}>
+          <span className="date-btn" aria-expanded={!!dateAnchor}>
             {dateText(date)}
           </span>
         </button>
@@ -224,33 +231,22 @@ export function MeasureForm() {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn big line block" onClick={(e) => setPop({ kind: 'photo', el: e.currentTarget })}>
+          <button type="button" className="btn big line block" onClick={picker.pick}>
             <Icon name="photoAdd" size={20} stroke={1.6} /> Adicionar foto
           </button>
         )}
       </div>
 
       <DatePopover
-        open={pop?.kind === 'date'}
-        anchor={pop?.el ?? null}
-        onClose={() => setPop(null)}
+        open={!!dateAnchor}
+        anchor={dateAnchor}
+        onClose={() => setDateAnchor(null)}
         value={date}
         onChange={setDate}
         max={todayISO()}
         marked={new Set(all.filter((e) => e.id !== entryId).map((e) => e.date))}
       />
-      <PhotoMenu
-        open={pop?.kind === 'photo'}
-        anchor={pop?.el ?? null}
-        onClose={() => setPop(null)}
-        onFile={async (f) => {
-          try {
-            setPhoto(await compressImage(f, 1100, 0.75));
-          } catch (err) {
-            toast(err instanceof Error ? err.message : 'Não foi possível usar essa foto');
-          }
-        }}
-      />
+      {picker.input}
 
       <p className="small muted" style={{ textAlign: 'center' }}>
         Preencha só o que quiser medir.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDialogs } from '../components/Dialogs';
-import { GlassMenu, GlassPopover, PhotoMenu } from '../components/Glass';
+import { GlassMenu, GlassPopover, usePhotoPicker } from '../components/Glass';
 import { Icon, type IconName } from '../components/Icon';
 import { LoadingScreen } from '../components/Layout';
 import { useCachedLiveQuery } from '../lib/liveCache';
@@ -69,6 +69,15 @@ export function Profile() {
   const stats = useCachedLiveQuery('perfil-numeros', loadProfileStats, []);
   const { prompt, toast } = useDialogs();
   const [menu, setMenu] = useState<{ kind: 'goal' | 'week' | 'body' | 'photo'; el: HTMLElement } | null>(null);
+  const setPhoto = async (f: File) => {
+    try {
+      // Pequena (256 px): quase não ocupa espaço no backup.
+      await saveProfile({ photo: await compressImage(f, 256, 0.8) });
+    } catch {
+      toast('Não foi possível usar essa foto');
+    }
+  };
+  const picker = usePhotoPicker((f) => void setPhoto(f));
 
   if (!profile) return <LoadingScreen tabs />;
 
@@ -83,14 +92,6 @@ export function Profile() {
   const otherGoal = async () => {
     const v = await prompt({ title: 'Objetivo', initial: GOALS.includes(profile.goal) ? '' : profile.goal, placeholder: 'Ganhar resistência' });
     if (v !== null) await saveProfile({ goal: v.trim() });
-  };
-  const setPhoto = async (f: File) => {
-    try {
-      // Pequena (256 px): quase não ocupa espaço no backup.
-      await saveProfile({ photo: await compressImage(f, 256, 0.8) });
-    } catch {
-      toast('Não foi possível usar essa foto');
-    }
   };
   const open = (kind: 'goal' | 'week' | 'body' | 'photo') => (el: HTMLElement) => setMenu({ kind, el });
   const close = () => setMenu(null);
@@ -116,7 +117,8 @@ export function Profile() {
           className="pf-avatar"
           aria-label={profile.photo ? 'Trocar foto' : 'Colocar foto'}
           aria-expanded={menu?.kind === 'photo'}
-          onClick={(e) => open('photo')(e.currentTarget)}
+          // Sem foto, vai direto para o menu do iPhone; com foto, antes pergunta se é trocar ou remover.
+          onClick={(e) => (profile.photo ? open('photo')(e.currentTarget) : picker.pick())}
         >
           {profile.photo ? <img src={profile.photo} alt="" /> : ini ? <span>{ini}</span> : <Icon name="user" size={34} />}
           <span className="pf-cam" aria-hidden="true">
@@ -241,15 +243,19 @@ export function Profile() {
           ] as const
         ).map(([id, name]) => ({ key: id, label: name, checked: (profile.body ?? 'male') === id, onSelect: () => void saveProfile({ body: id }) }))}
       />
-      <PhotoMenu
+      <GlassMenu
         open={menu?.kind === 'photo'}
         anchor={menu?.el ?? null}
         onClose={close}
         align="left"
-        capture="user"
-        onFile={(f) => void setPhoto(f)}
-        onRemove={profile.photo ? () => void saveProfile({ photo: null }) : undefined}
+        width={260}
+        label="Foto do perfil"
+        options={[
+          { key: 'trocar', icon: 'image', label: 'Trocar foto', onSelect: picker.pick },
+          { key: 'remover', icon: 'x', label: 'Remover foto', onSelect: () => void saveProfile({ photo: null }) },
+        ]}
       />
+      {picker.input}
     </main>
   );
 }

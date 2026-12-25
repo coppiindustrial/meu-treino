@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { historyDepth, markAdded, useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
-import { PhotoMenu } from '../components/Glass';
+import { usePhotoPicker } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/Layout';
 import { EquipmentPicker, MuscleMultiPicker, MusclePicker } from '../components/Pickers';
@@ -48,10 +48,9 @@ export function NewExercise() {
   const tipsRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Menu de vidro da foto: qual das duas fotos e o quadro de onde ele nasce.
-  const [photoMenu, setPhotoMenu] = useState<{ slot: number; el: HTMLElement } | null>(null);
-  // A foto escolhida chega depois de o menu fechar: guarda aqui para qual quadro ela vai.
+  // Para qual dos dois quadros vai a foto que está sendo escolhida.
   const photoSlot = useRef(0);
+  const picker = usePhotoPicker((f) => void pickPhoto(photoSlot.current, f));
 
   useEffect(() => {
     if (!existing) return;
@@ -198,9 +197,9 @@ export function NewExercise() {
               type="button"
               className="photo-cell photo-add"
               style={{ aspectRatio: 'auto', height: 96, width: '100%' }}
-              onClick={(e) => {
+              onClick={() => {
                 photoSlot.current = slot;
-                setPhotoMenu({ slot, el: e.currentTarget });
+                picker.pick();
               }}
             >
               {photos[slot] ? (
@@ -226,12 +225,7 @@ export function NewExercise() {
           </div>
         ))}
       </div>
-      <PhotoMenu
-        open={!!photoMenu}
-        anchor={photoMenu?.el ?? null}
-        onClose={() => setPhotoMenu(null)}
-        onFile={(f) => void pickPhoto(photoSlot.current, f)}
-      />
+      {picker.input}
 
       <div className="list-group">
         {setRow('Músculo principal', primary ? muscleName(primary) : 'Escolher', () => setPrimaryOpen(true), !primary)}
