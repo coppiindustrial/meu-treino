@@ -9052,26 +9052,21 @@ html.vt-running .screen > .tab-head.band-head {
   text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------ Ícone num quadradinho (Perfil e Configurações) */
+/* ------------------------------------------------------------ Ícones do Perfil e das Configurações: só o desenho, sem fundo */
 
 .ico-tile {
-  width: 30px;
+  width: 24px;
   height: 30px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  color: #d1d1d6;
 }
 
-/* Todos em cinza (escolha do mockup "sem cor"); os nomes de cor ficam para dar para voltar ao colorido. */
-.t-blue,
-.t-green,
-.t-orange,
-.t-purple,
-.t-pink,
-.t-gray {
-  background: rgba(255, 255, 255, 0.1);
-  color: #d1d1d6;
+/* Sem o quadradinho, o desenho fica um pouco maior. */
+.ico-tile svg {
+  width: 22px;
+  height: 22px;
 }
 
 .list-item[aria-expanded='true'] .value {
