@@ -23,8 +23,10 @@ import {
   updateSession,
   updateSessionItem,
   type ManualSet,
+  workoutTitle,
 } from '../lib/repo';
-import type { DoneSet, LoadUnit, PlannedSet } from '../lib/types';
+import type { DoneSet, LoadUnit, PlannedSet, Program } from '../lib/types';
+import { NO_PROGRAM } from '../lib/workoutList';
 import { repsText } from '../lib/workout';
 
 const OTHER = '__outro__';
@@ -158,7 +160,9 @@ export function DayEdit() {
 
   const workoutGroups = useMemo(() => {
     if (!data) return [];
-    return data.programs
+    // Os treinos sem rotina entram num cartão próprio, no fim.
+    const loose: Program = { id: NO_PROGRAM, name: 'Sem rotina', status: 'ready', createdAt: 0, updatedAt: 0 };
+    return [...data.programs, loose]
       .map((p) => ({ program: p, workouts: data.workouts.filter((w) => w.programId === p.id).sort((a, b) => a.position - b.position) }))
       .filter((g) => g.workouts.length > 0);
   }, [data]);
@@ -179,7 +183,7 @@ export function DayEdit() {
   const minutes = startMs && endMs ? (endMs - startMs) / 60000 : null;
 
   const selectedWorkout = data.workouts.find((w) => w.id === workoutId);
-  const derivedTitle = workoutId === OTHER ? title.trim() || 'Outra atividade' : selectedWorkout ? `${selectedWorkout.letter} · ${selectedWorkout.name}` : title;
+  const derivedTitle = workoutId === OTHER ? title.trim() || 'Outra atividade' : selectedWorkout ? workoutTitle(selectedWorkout) : title;
 
   const rows: Row[] = isNew
     ? (plannedItems ?? []).map((i) => {
@@ -368,7 +372,7 @@ export function DayEdit() {
                     <Icon name="heart" size={12} />
                   </span>
                 ) : (
-                  selectedWorkout && <span className="form-tag">{selectedWorkout.letter}</span>
+                  selectedWorkout?.programId && <span className="form-tag">{selectedWorkout.letter}</span>
                 )}
                 <span style={workoutId ? undefined : { color: 'var(--accent)' }}>
                   {workoutId === OTHER ? 'Outra atividade' : selectedWorkout?.name || derivedTitle || 'Escolher treino'}
@@ -609,7 +613,7 @@ export function DayEdit() {
                     </span>
                     <span className="pick-sub">
                       {workouts.length} {workouts.length === 1 ? 'treino' : 'treinos'}
-                      {program.status === 'ready' ? ' · pronta' : program.status === 'active' ? '' : ' · encerrada'}
+                      {!program.id ? '' : program.status === 'ready' ? ' · pronta' : program.status === 'active' ? '' : ' · encerrada'}
                     </span>
                   </span>
                   <span className="pick-chev">
@@ -632,7 +636,7 @@ export function DayEdit() {
                             setPickerOpen(false);
                           }}
                         >
-                          <span className="pick-tile">{w.letter}</span>
+                          <span className="pick-tile">{w.programId ? w.letter : <Icon name="dumbbell" size={16} />}</span>
                           <span className="pick-text">
                             <span className="col grow" style={{ gap: 2, minWidth: 0 }}>
                               <span className="ellipsis pick-title">{w.name}</span>

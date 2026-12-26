@@ -2,6 +2,7 @@ import { useCachedLiveQuery } from '../lib/liveCache';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ActionMenu } from '../components/ActionMenu';
+import { useAddWorkout } from '../components/AddWorkout';
 import { useDialogs } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { BackButton, EmptyState, LoadingScreen, TopBar } from '../components/Layout';
@@ -13,7 +14,6 @@ import { dayMonth, fullDate, relativeDay, toISODate, todayISO } from '../lib/for
 import {
   activateProgram,
   archiveProgram,
-  createWorkout,
   deleteProgram,
   duplicateProgram,
   getActiveSession,
@@ -23,11 +23,12 @@ import {
   startSession,
   workoutsOf,
 } from '../lib/repo';
+import { workoutCount } from '../lib/workoutList';
 
 export function ProgramDetail() {
   const { programId = '' } = useParams();
   const go = useSlideNavigate();
-  const { prompt, confirm, toast } = useDialogs();
+  const { prompt, confirm, choose, toast } = useDialogs();
   const [menuOpen, setMenuOpen] = useState(false);
   const { map } = useExercises();
 
@@ -39,8 +40,10 @@ export function ProgramDetail() {
       (a, b) => (a.date === b.date ? (b.startedAt ?? 0) - (a.startedAt ?? 0) : a.date < b.date ? 1 : -1),
     );
     const running = await getActiveSession();
-    return { program, workouts, items, done, running };
+    const anyWorkout = !!(await db.workouts.filter((w) => !w.deleted).first());
+    return { program, workouts, items, done, running, anyWorkout };
   }, [programId]);
+  const addTo = useAddWorkout(!!data?.anyWorkout);
 
   if (!data) return <LoadingScreen back="/treinos" />;
   const { program, workouts, items, done, running } = data;
@@ -80,13 +83,6 @@ export function ProgramDetail() {
     if (name !== null) await renameProgram(program.id, name);
   };
 
-  const addWorkout = async () => {
-    const name = await prompt({ title: 'Novo treino', label: 'Nome do treino', placeholder: 'Peito e tríceps' });
-    if (name === null) return;
-    const id = await createWorkout(program.id, name.trim() || 'Novo treino');
-    go(`/treino/${id}`);
-  };
-
   const activate = async () => {
     const ok = await confirm({
       title: 'Ativar esta rotina?',
@@ -120,14 +116,29 @@ export function ProgramDetail() {
   };
 
   const remove = async () => {
-    const ok = await confirm({
-      title: 'Excluir esta rotina?',
-      message: 'Os treinos montados nela serão apagados. Os treinos que você já fez continuam no histórico.',
-      confirmLabel: 'Excluir rotina',
-      danger: true,
-    });
-    if (!ok) return;
-    await deleteProgram(program.id);
+    // Com treinos dentro, dá para guardar os treinos em "Todos os treinos".
+    let keep = false;
+    if (workouts.length > 0) {
+      const choice = await choose({
+        title: 'Excluir esta rotina?',
+        message: `Ela tem ${workoutCount(workouts.length)}. Quer guardar em "Todos os treinos" para usar em outra rotina? O que você já treinou continua no histórico.`,
+        options: [
+          { key: 'keep', label: 'Excluir e guardar os treinos' },
+          { key: 'all', label: 'Excluir a rotina e os treinos' },
+        ],
+      });
+      if (!choice) return;
+      keep = choice === 'keep';
+    } else {
+      const ok = await confirm({
+        title: 'Excluir esta rotina?',
+        message: 'Os treinos que você já fez continuam no histórico.',
+        confirmLabel: 'Excluir rotina',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    await deleteProgram(program.id, keep);
     go('/treinos', { dir: 'back', replace: true });
   };
 
@@ -138,7 +149,7 @@ export function ProgramDetail() {
         title="Rotina"
         right={
           <>
-            <button type="button" className="glass circle" aria-label="Adicionar treino" onClick={addWorkout}>
+            <button type="button" className="glass circle" aria-label="Adicionar treino" onClick={(e) => addTo.add(program.id, e.currentTarget)}>
               <Icon name="plus" size={22} stroke={2.4} />
             </button>
             <button type="button" className="glass circle" aria-label="Opções da rotina" onClick={() => setMenuOpen(true)}>
@@ -218,11 +229,12 @@ export function ProgramDetail() {
             );
           }}
         </LongPressSort>
-        <button type="button" className="rt-add" onClick={addWorkout}>
+        <button type="button" className="rt-add" onClick={(e) => addTo.add(program.id, e.currentTarget)}>
           <Icon name="plus" size={20} /> Adicionar treino
         </button>
       </section>
 
+      {addTo.menu}
       <ActionMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}

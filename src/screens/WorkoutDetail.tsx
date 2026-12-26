@@ -263,7 +263,7 @@ export function WorkoutDetail() {
   const duplicate = async () => {
     const ok = await confirm({
       title: 'Duplicar treino?',
-      message: `Uma cópia de "${workout.name}" será criada nesta rotina.`,
+      message: `Uma cópia de "${workout.name}" será criada${program ? ' nesta rotina' : ''}.`,
       confirmLabel: 'Duplicar',
     });
     if (!ok) return;
@@ -289,14 +289,14 @@ export function WorkoutDetail() {
 
   const removeWorkout = async () => {
     const ok = await confirm({
-      title: `Excluir o treino ${workout.letter}?`,
+      title: `Excluir ${program ? `o treino ${workout.letter}` : workout.name}?`,
       message: 'Os exercícios montados nele serão apagados. O histórico do que você já fez continua guardado.',
       confirmLabel: 'Excluir treino',
       danger: true,
     });
     if (!ok) return;
     await deleteWorkout(workout.id);
-    go(program ? `/ficha/${program.id}` : '/treinos', { dir: 'back', replace: true });
+    go(program ? `/ficha/${program.id}` : '/treinos?ver=todos', { dir: 'back', replace: true });
   };
 
   const menuItem = itemMenu ? items.find((x) => x.id === itemMenu) : undefined;
@@ -328,12 +328,11 @@ export function WorkoutDetail() {
         /* Faixa cinza presa no topo (a mesma do treino concluído): voltar, o nome do treino e a rotina à esquerda,
            + e ⋯ à direita; embaixo, as abas Lista | Séries de fora a fora. */
         <header className="tab-head tabs-head band-head sum-head" style={items.length > 0 ? undefined : { paddingBottom: 8 }}>
-          <BackButton to={program ? `/ficha/${program.id}` : '/treinos'} />
+          <BackButton to={program ? `/ficha/${program.id}` : '/treinos?ver=todos'} />
           <div className="sum-head-title">
             <h1>{workout.name}</h1>
             <span>
-              Treino {workout.letter}
-              {program ? ` · ${program.name}` : ''}
+              {program ? `Treino ${workout.letter} · ${program.name}` : 'Sem rotina'}
             </span>
           </div>
           <div className="head-actions">
@@ -377,9 +376,12 @@ export function WorkoutDetail() {
         // Letra num quadradinho azul e o nome grande ao lado, sem caixas; tocar na letra abre as outras.
         <div>
           <div className="wk-edit-row">
-            <button type="button" className="wk-letter" aria-label={`Letra do treino: ${shownLetter}`} aria-expanded={lettersOpen} onClick={() => setLettersOpen((o) => !o)}>
-              {shownLetter}
-            </button>
+            {/* Sem rotina, o treino não tem letra. */}
+            {program && (
+              <button type="button" className="wk-letter" aria-label={`Letra do treino: ${shownLetter}`} aria-expanded={lettersOpen} onClick={() => setLettersOpen((o) => !o)}>
+                {shownLetter}
+              </button>
+            )}
             <input
               className="wk-name-input"
               value={name}

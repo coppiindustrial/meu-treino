@@ -269,7 +269,7 @@ export function NewExercise() {
         <div className="list-group">
           <div className="list-item pref-row">
             <div className="col grow" style={{ gap: 2 }}>
-              <span>{addToWorkout ? `Adicionar ao treino ${workout?.letter ?? ''} agora` : 'Adicionar ao treino de agora'}</span>
+              <span>{addToWorkout ? `Adicionar ao treino ${(workout?.programId ? workout.letter : workout?.name) ?? ''} agora` : 'Adicionar ao treino de agora'}</span>
               <span className="tiny muted">Também fica na sua biblioteca</span>
             </div>
             <button type="button" role="switch" aria-checked={addNow} aria-label="Adicionar ao treino agora" className="switch" onClick={() => setAddNow((v) => !v)}>

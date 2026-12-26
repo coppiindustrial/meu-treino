@@ -4,6 +4,7 @@ import { exerciseLog, exerciseUnit } from './exercises';
 import { todayISO } from './format';
 import { newId } from './ids';
 import { scheduleSync } from './sync';
+import { signature } from './workoutList';
 import type {
   BodyEntry,
   CustomExercise,
@@ -123,9 +124,28 @@ export async function archiveProgram(id: string): Promise<void> {
   await patch('programs', id, { status: 'archived', endedAt: Date.now() });
 }
 
-export async function deleteProgram(id: string): Promise<void> {
+/** Já existe outro treino igual e este nunca foi feito: guardar só repetiria o mesmo treino na lista. */
+async function isSpareCopy(w: Workout): Promise<boolean> {
+  if (await db.sessions.where('workoutId').equals(w.id).filter((s) => !s.deleted).count()) return false;
+  const mine = signature(w, await itemsOf(w.id));
+  for (const other of await db.workouts.filter((x) => !x.deleted && x.id !== w.id).toArray()) {
+    if (signature(other, await itemsOf(other.id)) === mine) return true;
+  }
+  return false;
+}
+
+/** Exclui a rotina. Com `keepWorkouts`, os treinos dela continuam em "Todos os treinos", sem rotina. */
+export async function deleteProgram(id: string, keepWorkouts = false): Promise<void> {
   const workouts = await workoutsOf(id);
-  for (const w of workouts) await deleteWorkout(w.id, false);
+  if (keepWorkouts) {
+    let position = (await workoutsOf('')).length;
+    for (const w of workouts) {
+      if (await isSpareCopy(w)) await deleteWorkout(w.id, false);
+      else await patch('workouts', w.id, { programId: '', position: position++ });
+    }
+  } else {
+    for (const w of workouts) await deleteWorkout(w.id, false);
+  }
   await softDelete('programs', id);
 }
 
@@ -191,7 +211,8 @@ export async function workoutsOf(programId: string): Promise<Workout[]> {
   return list.sort(byPosition);
 }
 
-function nextLetter(existing: Workout[]): string {
+/** A letra que o próximo treino da rotina vai ganhar. */
+export function nextLetter(existing: { letter: string }[]): string {
   const used = new Set(existing.map((w) => w.letter));
   for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (!used.has(l)) return l;
   return String(existing.length + 1);
@@ -216,13 +237,21 @@ export async function createWorkout(programId: string, name = 'Novo treino'): Pr
 export async function duplicateWorkout(id: string): Promise<string> {
   const source = await db.workouts.get(id);
   if (!source) throw new Error('Treino não encontrado');
-  const list = await workoutsOf(source.programId);
+  return copyWorkout(id, source.programId, `${source.name} (cópia)`);
+}
+
+/** Põe uma cópia do treino no fim de uma rotina (`''`: sem rotina). As duas ficam independentes. */
+export async function copyWorkout(id: string, programId: string, name?: string): Promise<string> {
+  const source = await db.workouts.get(id);
+  if (!source) throw new Error('Treino não encontrado');
+  const list = await workoutsOf(programId);
   const newWorkoutId = newId();
   await put<Workout>('workouts', {
     ...source,
     id: newWorkoutId,
+    programId,
     letter: nextLetter(list),
-    name: `${source.name} (cópia)`,
+    name: name ?? source.name,
     position: list.length,
     deleted: 0,
   });
@@ -232,6 +261,19 @@ export async function duplicateWorkout(id: string): Promise<string> {
     items.map((it) => ({ ...it, id: newId(), workoutId: newWorkoutId, deleted: 0 })),
   );
   return newWorkoutId;
+}
+
+/** Leva cópias de treinos já cadastrados para uma rotina, na ordem escolhida. */
+export async function addWorkoutsToProgram(programId: string, workoutIds: string[]): Promise<void> {
+  // Tudo de uma vez: a rotina na tela muda uma vez só, com os treinos já completos.
+  await db.transaction('rw', db.workouts, db.workoutItems, async () => {
+    for (const id of workoutIds) await copyWorkout(id, programId);
+  });
+}
+
+/** Título de um treino feito: "A · Peito e Tríceps", ou só o nome quando ele não está em nenhuma rotina. */
+export function workoutTitle(w: Workout): string {
+  return w.programId ? `${w.letter} · ${w.name}` : w.name;
 }
 
 /** Foto da rotina antes de editar, para o botão "Cancelar" desfazer tudo. */
@@ -655,8 +697,8 @@ export async function startSession(workoutId: string | null): Promise<string> {
   if (workoutId) {
     const w = await db.workouts.get(workoutId);
     if (w) {
-      title = `${w.letter} · ${w.name}`;
-      programId = w.programId;
+      title = workoutTitle(w);
+      programId = w.programId || null;
       const wItems = await itemsOf(workoutId);
       for (const [i, wi] of wItems.entries()) {
         items.push(
@@ -951,7 +993,7 @@ export async function createManualSession(input: {
   const items: SessionItem[] = [];
   if (input.workoutId) {
     const w = await db.workouts.get(input.workoutId);
-    programId = w?.programId ?? null;
+    programId = w?.programId || null;
     const wItems = await itemsOf(input.workoutId);
     for (const [i, wi] of wItems.entries()) {
       // Trocado: o exercício novo, com as séries do treino se anota do mesmo jeito (senão, as séries padrão dele).

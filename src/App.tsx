@@ -29,6 +29,7 @@ import { Settings } from './screens/Settings';
 import { Progress } from './screens/Progress';
 import { Summary } from './screens/Summary';
 import { WorkoutDetail } from './screens/WorkoutDetail';
+import { WorkoutPicker } from './screens/WorkoutPicker';
 
 // O próprio app cuida da rolagem (topo nas telas novas, mesmo ponto ao voltar); sem isto o Safari
 // restaurava a rolagem antiga no meio da animação de voltar.
@@ -140,8 +141,10 @@ function Shell() {
         <Route path="/" element={<Home />} />
         <Route path="/treinos" element={<Programs />} />
         <Route path="/treinos/colar" element={<ImportProgram />} />
+        <Route path="/treinos/escolher" element={<WorkoutPicker />} />
         <Route path="/ficha/:programId" element={<ProgramDetail />} />
         <Route path="/ficha/:programId/reordenar" element={<ReorderProgram />} />
+        <Route path="/ficha/:programId/escolher" element={<WorkoutPicker />} />
         <Route path="/treino/:workoutId" element={<WorkoutDetail />} />
         <Route path="/treino/:workoutId/adicionar" element={<ExercisePicker mode="workout" />} />
         <Route path="/treino/:workoutId/reordenar" element={<ReorderWorkout />} />

@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useSlideNavigate } from '../lib/nav';
 import { useDialogs } from '../components/Dialogs';
 import { MenuGroup, MenuItem } from '../components/ActionMenu';
+import { useAddWorkout, useNewWorkout } from '../components/AddWorkout';
+import { AllWorkouts } from '../components/AllWorkouts';
+import { GlassMenu } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { LongPressSort } from '../components/LongPressSort';
@@ -10,13 +13,19 @@ import { Sheet } from '../components/Sheet';
 import { useCachedLiveQuery } from '../lib/liveCache';
 import { loadPrograms } from '../lib/tabData';
 import { dayMonth, fullDate, toISODate } from '../lib/format';
-import { activateProgram, createProgram, createWorkout, reorderPrograms } from '../lib/repo';
+import { activateProgram, createProgram, reorderPrograms } from '../lib/repo';
 import type { Program, Workout } from '../lib/types';
+import { NO_PROGRAM, sortPrograms } from '../lib/workoutList';
 
 export function Programs() {
   const go = useSlideNavigate();
   const { prompt, confirm, toast } = useDialogs();
   const [newOpen, setNewOpen] = useState(false);
+  // O título troca entre as rotinas e todos os treinos. Fica no endereço: voltar de um treino cai na mesma lista.
+  const [params, setParams] = useSearchParams();
+  const showAll = params.get('ver') === 'todos';
+  const [titleAnchor, setTitleAnchor] = useState<HTMLElement | null>(null);
+  const [titleOpen, setTitleOpen] = useState(false);
   // Outras rotinas abertas no chevron.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
@@ -28,13 +37,13 @@ export function Programs() {
     });
 
   const data = useCachedLiveQuery('treinos', loadPrograms, []);
+  const addTo = useAddWorkout((data?.workouts.length ?? 0) > 0);
+  const newWorkout = useNewWorkout();
 
   if (!data) return <LoadingScreen tabs />;
   const { programs, workouts, items, sessions } = data;
   const active = programs.find((p) => p.status === 'active');
-  const others = programs
-    .filter((p) => p.status !== 'active')
-    .sort((a, b) => (a.position ?? -1) - (b.position ?? -1) || b.createdAt - a.createdAt);
+  const others = sortPrograms(programs.filter((p) => p.status !== 'active'));
   const itemCount = (wId: string) => items.filter((i) => i.workoutId === wId).length;
   const workoutsOf = (pId: string) => workouts.filter((w) => w.programId === pId).sort((a, b) => a.position - b.position);
   const sessionCount = (pId: string) => sessions.filter((s) => s.programId === pId).length;
@@ -51,11 +60,18 @@ export function Programs() {
     go(`/ficha/${id}`);
   };
 
-  const addWorkout = async (programId: string) => {
-    const name = await prompt({ title: 'Novo treino', label: 'Nome do treino', placeholder: 'Peito e tríceps' });
+  // Rotina nova com treinos que já existem: primeiro o nome, depois a escolha (só é criada no fim).
+  const newFromMine = async () => {
+    setNewOpen(false);
+    const name = await prompt({ title: 'Nova rotina', label: 'Nome da rotina', placeholder: 'Hipertrofia · outubro', confirmLabel: 'Escolher treinos' });
     if (name === null) return;
-    const id = await createWorkout(programId, name.trim() || 'Novo treino');
-    go(`/treino/${id}`);
+    go(`/treinos/escolher?nome=${encodeURIComponent(name.trim())}`);
+  };
+
+  const view = (all: boolean) => {
+    if (all === showAll) return;
+    setParams(all ? { ver: 'todos' } : {}, { replace: true });
+    window.scrollTo(0, 0);
   };
 
   const activate = async (p: Program) => {
@@ -96,18 +112,53 @@ export function Programs() {
   return (
     <main className="screen">
       <header className="tab-head">
-        <h1 className="h1">Treinos</h1>
+        <h1 className="h1">
+          <button
+            type="button"
+            className="title-menu"
+            aria-haspopup="menu"
+            aria-expanded={titleOpen}
+            onClick={(e) => {
+              setTitleAnchor(e.currentTarget);
+              setTitleOpen(true);
+            }}
+          >
+            {showAll ? 'Todos os treinos' : 'Treinos'}
+            <Icon name="down" size={18} stroke={2.6} />
+          </button>
+        </h1>
         <div className="actions">
-          <Link to="/exercicios?buscar=1" className="glass circle" aria-label="Buscar exercício">
-            <Icon name="search" size={21} />
-          </Link>
-          <button type="button" className="glass circle" aria-label="Nova rotina" onClick={newProgram}>
+          {!showAll && (
+            <Link to="/exercicios?buscar=1" className="glass circle" aria-label="Buscar exercício">
+              <Icon name="search" size={21} />
+            </Link>
+          )}
+          <button
+            type="button"
+            className="glass circle"
+            aria-label={showAll ? 'Novo treino' : 'Nova rotina'}
+            onClick={() => (showAll ? void newWorkout(NO_PROGRAM) : newProgram())}
+          >
             <Icon name="plus" size={22} stroke={2.4} />
           </button>
         </div>
       </header>
+      <GlassMenu
+        open={titleOpen}
+        anchor={titleAnchor}
+        onClose={() => setTitleOpen(false)}
+        align="left"
+        width={250}
+        label="Ver"
+        options={[
+          { key: 'rotinas', label: 'Rotinas', checked: !showAll, onSelect: () => view(false) },
+          { key: 'todos', label: 'Todos os treinos', checked: showAll, onSelect: () => view(true) },
+        ]}
+      />
 
-      {programs.length === 0 && (
+      {showAll && <AllWorkouts programs={programs} workouts={workouts} items={items} />}
+
+      {!showAll && programs.length === 0 && (
         <EmptyState
           title="Nenhuma rotina ainda"
           text="Uma rotina reúne os treinos que você está seguindo (A, B, C…). Deixe as próximas prontas e ative quando for trocar."
@@ -115,7 +166,7 @@ export function Programs() {
         />
       )}
 
-      {active && (
+      {!showAll && active && (
         <section className="card accent">
           <Link to={`/ficha/${active.id}`} className="tap-head row between" aria-label={`Abrir a rotina ${active.name}`}>
             <span className="col" style={{ minWidth: 0 }}>
@@ -133,13 +184,13 @@ export function Programs() {
             </span>
           </Link>
           {workoutsOf(active.id).map(workoutRow)}
-          <button type="button" className="card-row-btn" onClick={() => addWorkout(active.id)}>
+          <button type="button" className="card-row-btn" onClick={(e) => addTo.add(active.id, e.currentTarget)}>
             <Icon name="plus" /> Adicionar treino
           </button>
         </section>
       )}
 
-      {others.length > 0 && (
+      {!showAll && others.length > 0 && (
         <section className="stack">
           <div className="section-head">
             <h2 className="h2">Outras rotinas</h2>
@@ -210,9 +261,13 @@ export function Programs() {
         </section>
       )}
 
+      {addTo.menu}
       <Sheet open={newOpen} onClose={() => setNewOpen(false)} title="Nova rotina">
         <MenuGroup>
           <MenuItem icon="plus" label="Criar do zero" sub="Monte os treinos escolhendo os exercícios" onClick={newEmptyProgram} />
+          {workouts.length > 0 && (
+            <MenuItem icon="list" label="Usar meus treinos" sub="Escolha entre os que você já cadastrou" onClick={newFromMine} />
+          )}
           <MenuItem
             icon="paste"
             label="Colar treino pronto"
