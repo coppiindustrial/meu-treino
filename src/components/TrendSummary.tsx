@@ -28,8 +28,22 @@ export interface TrendMetric {
  * Valor do ponto escolhido no gráfico (o último, se nenhum), período, a evolução no período e o gráfico.
  * Usado na tela do exercício e, compacto (gráfico mais baixo e sem a linha de quanto subiu), na tela do treino.
  */
-export function TrendSummary({ metric, points: all, compact = false }: { metric: TrendMetric; points: TrendPoint[]; compact?: boolean }) {
-  const [period, setPeriod] = useState('3m');
+export function TrendSummary({
+  metric,
+  points: all,
+  compact = false,
+  period: given,
+  onPeriod,
+}: {
+  metric: TrendMetric;
+  points: TrendPoint[];
+  compact?: boolean;
+  /** Período guardado por quem usa (para não voltar a 3 meses ao trocar a métrica). Sem ele, fica aqui. */
+  period?: string;
+  onPeriod?: (id: string) => void;
+}) {
+  const [own, setOwn] = useState('3m');
+  const period = given ?? own;
   const [picked, setPicked] = useState<number | null>(null);
   const days = SUMMARY_PERIODS.find((p) => p.id === period)?.days ?? 0;
   const cutoff = days ? addDays(todayISO(), -days) : '';
@@ -54,7 +68,8 @@ export function TrendSummary({ metric, points: all, compact = false }: { metric:
             value={period}
             aria-label="Período do gráfico"
             onChange={(e) => {
-              setPeriod(e.target.value);
+              setOwn(e.target.value);
+              onPeriod?.(e.target.value);
               setPicked(null);
             }}
           >

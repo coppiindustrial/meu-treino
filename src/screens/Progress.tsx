@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BandLegend, hasLow, TrendChart } from '../components/Charts';
+import { ExerciseSummary, ExerciseTimeline, newSummaryMemo, type SummaryMemo } from '../components/ExerciseProgress';
 import { Icon } from '../components/Icon';
 import { EmptyState } from '../components/Layout';
 import { useCachedLiveQuery } from '../lib/liveCache';
-import { loadText } from '../lib/equipment';
 import { ExerciseThumb } from '../components/Media';
 import { Sheet } from '../components/Sheet';
 import { TitleMenu } from '../components/TitleMenu';
 import { exerciseOrMissing, normalize, useExercises, type ExerciseView } from '../lib/exercises';
 import { muscleName } from '../lib/muscles';
-import { addDays, dayMonth, num, shortDate, todayISO } from '../lib/format';
-import { cardioTotals, formatDuration, isCardio } from '../lib/cardio';
-import { exerciseHistory, lightestLoad, workSets, type HistoryPoint } from '../lib/stats';
-import { UniMark } from '../components/SetRow';
-import { historyInMode, setsSummary, UniSeg } from './ExerciseDetail';
+import { dayMonth } from '../lib/format';
+import { exerciseHistory } from '../lib/stats';
 import { BodyPanel } from './Body';
-import { PERIODS } from '../lib/periods';
 import { loadUsedExercises } from '../lib/tabData';
 
 type ProgressTab = 'cargas' | 'corpo';
@@ -71,29 +66,34 @@ export function Progress() {
   );
 }
 
+type LoadsView = 'resumo' | 'historico';
+
 /**
  * O que a aba Cargas mostrou por último. Ao voltar de outra tela (ex.: o resumo de um treino do histórico)
- * ela abre no mesmo exercício e período, já com os dados, em vez de montar tudo de novo e piscar.
+ * ela abre no mesmo exercício, na mesma parte e no mesmo gráfico, em vez de montar tudo de novo e piscar.
  */
-const loadsMemo: {
-  chosen: string | null;
-  period: string;
-} = { chosen: null, period: '3M' };
+const loadsMemo: { chosen: string | null; view: LoadsView; summary: SummaryMemo } = { chosen: null, view: 'resumo', summary: newSummaryMemo() };
 
+/** Parte Cargas: o exercício escolhido com o Resumo e o Histórico, iguais aos da tela do exercício. */
 function LoadsPanel() {
   const { map, ready } = useExercises();
-  const [chosen, setChosenState] = useState<string | null>(loadsMemo.chosen);
-  const [period, setPeriodState] = useState(loadsMemo.period);
-  const setChosen = (id: string | null) => {
+  const [chosen, setChosen] = useState<string | null>(loadsMemo.chosen);
+  const [view, setView] = useState<LoadsView>(loadsMemo.view);
+  // Direção da entrada ao trocar entre Resumo e Histórico: vazio na primeira abertura (sem animação).
+  const [enter, setEnter] = useState('');
+  const choose = (id: string) => {
     loadsMemo.chosen = id;
-    setChosenState(id);
+    // Outro exercício começa no primeiro gráfico; o período continua.
+    loadsMemo.summary = { ...newSummaryMemo(), period: loadsMemo.summary.period };
+    setEnter('');
+    setChosen(id);
   };
-  const setPeriod = (p: string) => {
-    loadsMemo.period = p;
-    setPeriodState(p);
+  const changeView = (v: LoadsView) => {
+    if (v === view) return;
+    loadsMemo.view = v;
+    setEnter(v === 'historico' ? 'from-right' : 'from-left');
+    setView(v);
   };
-  const [picked, setPicked] = useState<number | null>(null);
-  const [uniChosen, setUniChosen] = useState<boolean | null>(null);
 
   // Exercícios já feitos (do mais recente para o mais antigo) e a data do último treino de cada um.
   const used = useCachedLiveQuery('progresso', loadUsedExercises, []);
@@ -105,171 +105,45 @@ function LoadsPanel() {
   if (!used || !ready || history === undefined) return <div data-loading="" />;
 
   const ex = selected ? exerciseOrMissing(map, selected) : null;
-  const cardio = ex ? isCardio(ex.logType) : false;
-  const range = PERIODS.find((p) => p.id === period) ?? PERIODS[1];
-  const cutoff = range.days ? addDays(todayISO(), -range.days) : '';
-  // Carga: maior carga de cada treino (na unidade do exercício) e a série mais leve. Cardio: tempo total de cada treino.
-  const valueOf = (p: HistoryPoint): number | null =>
-    cardio ? cardioTotals(p.sets, p.distUnit).secs || null : ex && p.unit === ex.unit && !isCardio(p.logType) ? p.best : null;
-  const show = (v: number) => (cardio ? formatDuration(v) : ex ? loadText(v, ex.unit) : '');
-  // Unilateral e bilateral em gráficos separados (a carga unilateral é de cada lado).
-  const mode = cardio ? { both: false, uni: false, shown: history ?? [] } : historyInMode((history ?? []).filter((p) => !!ex && p.unit === ex.unit && !isCardio(p.logType)), uniChosen);
-  const shownBy = new Map(mode.shown.map((p) => [p.itemId, p]));
-  const points = mode.shown
-    .filter((p) => p.date >= cutoff)
-    .map((p) => ({ date: p.date, value: valueOf(p), low: cardio ? null : lightestLoad(p.sets, p.uni) }))
-    .filter((p): p is { date: string; value: number; low: number | null } => p.value !== null);
-  const best = points.reduce<number | null>((m, p) => (m === null || p.value > m ? p.value : m), null);
-  const sel = picked === null ? points.length - 1 : Math.min(picked, points.length - 1);
-  const change = points.length > 1 ? points[points.length - 1].value - points[0].value : null;
-  const recent = [...(history ?? [])].reverse().slice(0, 4);
-  const band = !cardio && hasLow(points);
-  const lowSel = points[sel]?.low ?? null;
-  // Posição de cada treino no histórico (para comparar com o treino anterior).
-  const order = new Map((history ?? []).map((p, i) => [p.itemId, i]));
+  if (used.ids.length === 0 || !ex) {
+    return <EmptyState title="Ainda sem registros" text="Finalize seu primeiro treino para ver a evolução das cargas aqui." />;
+  }
 
   return (
     <>
-      {used.ids.length === 0 || !ex ? (
-        <EmptyState title="Ainda sem registros" text="Finalize seu primeiro treino para ver a evolução das cargas aqui." />
-      ) : (
-        <>
-          <div className="row between" style={{ gap: 8 }}>
-            <ExerciseChooser
-              ex={ex}
-              used={used.ids.map((id) => exerciseOrMissing(map, id))}
-              last={used.last}
-              onPick={(id) => {
-                setChosen(id);
-                setUniChosen(null);
-                setPicked(null);
-              }}
-            />
-            <Link to={`/exercicio/${ex.id}`} className="small accent-text" style={{ fontWeight: 600, flex: 'none' }}>
-              Ver exercício
-            </Link>
-          </div>
-          {mode.both && (
-            <UniSeg
-              uni={mode.uni}
-              onChange={(v) => {
-                setUniChosen(v);
-                setPicked(null);
-              }}
-            />
-          )}
-
-          <div className="col" style={{ gap: 2 }}>
-            <span className="small muted">{cardio ? 'Maior tempo no período' : mode.uni ? 'Maior carga no período · cada lado' : 'Maior carga no período'}</span>
-            <span className="display progress-value">
-              {best !== null ? show(best) : '—'}
-            </span>
-            {change !== null && (
-              <span className="small" style={{ color: change > 0 ? 'var(--success)' : 'var(--text-2)', fontWeight: 700 }}>
-                {change > 0 ? `↑ +${show(change)}` : change < 0 ? `↓ −${show(-change)}` : '='} {range.text}
-              </span>
-            )}
-          </div>
-
-          <div className="period-tabs" role="tablist" aria-label="Período">
-            {PERIODS.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                role="tab"
-                className={period === p.id ? 'on' : ''}
-                aria-selected={period === p.id}
-                onClick={() => {
-                  setPeriod(p.id);
-                  setPicked(null);
-                }}
-              >
-                {p.id}
-              </button>
-            ))}
-          </div>
-
-          {points.length > 0 ? (
-            <>
-              {band && <BandLegend />}
-              <TrendChart
-                points={points}
-                selected={sel}
-                onSelect={setPicked}
-                axis={(v) => (cardio ? formatDuration(Math.max(0, Math.round(v))) || '0:00' : num(v, 1))}
-                unit={cardio ? 60 : 0}
-              />
-              {points[sel] && (
-                <span className="small muted" style={{ textAlign: 'center' }}>
-                  {shortDate(points[sel].date)}:{' '}
-                  {lowSel !== null && lowSel < points[sel].value ? (
-                    <>
-                      de <b style={{ color: 'var(--text)' }}>{ex.unit === 'placa' ? show(lowSel) : num(lowSel, 2)}</b> a <b style={{ color: 'var(--text)' }}>{show(points[sel].value)}</b>
-                    </>
-                  ) : (
-                    <b style={{ color: 'var(--text)' }}>{show(points[sel].value)}</b>
-                  )}
-                </span>
-              )}
-            </>
+      <div className="row between" style={{ gap: 8 }}>
+        <ExerciseChooser ex={ex} used={used.ids.map((id) => exerciseOrMissing(map, id))} last={used.last} onPick={choose} />
+        <Link to={`/exercicio/${ex.id}`} className="small accent-text" style={{ fontWeight: 600, flex: 'none' }}>
+          Ver exercício
+        </Link>
+      </div>
+      <section className="stack" style={{ gap: 0 }}>
+        <div className="line-tabs section-tabs" role="tablist" aria-label="Evolução do exercício">
+          {(
+            [
+              ['resumo', 'Resumo'],
+              ['historico', 'Histórico'],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => changeView(v)}>
+              {label}
+            </button>
+          ))}
+          <span className="line-tabs-bar" aria-hidden="true" style={{ transform: view === 'historico' ? 'translateX(100%)' : 'none' }} />
+        </div>
+        <div key={`${view}-${ex.id}`} className={`seg-panel ${enter}`}>
+          {view === 'resumo' ? (
+            <div className="stack">
+              <ExerciseSummary ex={ex} history={history} memo={loadsMemo.summary} />
+            </div>
           ) : (
-            <p className="small muted" style={{ padding: '24px 0', textAlign: 'center' }}>
-              Sem treinos neste período.
-            </p>
+            <div className="tl">
+              <ExerciseTimeline history={history} />
+            </div>
           )}
-
-          <section className="stack" style={{ gap: 0 }}>
-            <h2 className="h2" style={{ marginBottom: 4 }}>
-              Histórico{!cardio && <span className="hist-unit"> · {ex.unit} × repetições</span>}
-            </h2>
-            {recent.map((p) => (
-              <Link key={p.itemId} to={`/sessao/${p.sessionId}/resumo`} className="progress-hist-row">
-                <span className="small muted hist-date">{dayMonth(p.date)}</span>
-                <HistSets p={p} prev={(history ?? [])[(order.get(p.itemId) ?? 0) - 1]} unit={ex.unit} cardio={cardio} />
-                {best !== null && shownBy.has(p.itemId) && valueOf(shownBy.get(p.itemId)!) === best && <Icon name="trophy" size={16} color="var(--record)" />}
-                <Icon name="next" size={16} color="var(--muted)" />
-              </Link>
-            ))}
-          </section>
-        </>
-      )}
+        </div>
+      </section>
     </>
-  );
-}
-
-/**
- * Séries de um treino no histórico: carga × repetições de cada uma (sem aquecimento), as mais pesadas em
- * azul. Se a 1ª série foi mais pesada que no treino anterior, avisa embaixo. Cardio (ou outra unidade) fica
- * no resumo de sempre.
- */
-function HistSets({ p, prev, unit, cardio }: { p: HistoryPoint; prev?: HistoryPoint; unit: ExerciseView['unit']; cardio: boolean }) {
-  const sets = p.sets.filter((s) => s.type !== 'A');
-  if (cardio || isCardio(p.logType) || p.unit !== unit || sets.length === 0 || sets.every((s) => s.load === null || s.load === undefined)) {
-    return (
-      <span className="grow" style={{ fontSize: 14, fontWeight: 600 }}>
-        {setsSummary(p)}
-      </span>
-    );
-  }
-  const hi = p.best;
-  const lo = lightestLoad(p.sets, p.uni);
-  const firstOf = (x: HistoryPoint) => workSets(x.sets, x.uni)[0]?.load ?? null;
-  const first = firstOf(p);
-  const before = prev && prev.unit === p.unit && prev.uni === p.uni && !isCardio(prev.logType) ? firstOf(prev) : null;
-  const up = first !== null && before !== null && first > before ? first - before : 0;
-  return (
-    <span className="grow hist-sets">
-      <span className="hist-chips">
-        {sets.map((s, i) => (
-          <span key={i} className={`hist-chip${s.type !== 'D' && !!s.uni === p.uni && hi !== null && lo !== null && lo < hi && s.load === hi ? ' heavy' : ''}`}>
-            {s.type === 'D' && <span className="hist-kind">D</span>}
-            {s.load === null || s.load === undefined ? '—' : num(s.load, 2)} × {s.reps ?? '—'}
-            {s.uni && <UniMark />}
-          </span>
-        ))}
-      </span>
-      {up > 0 && <span className="hist-note">↑ começou {loadText(up, unit)} mais pesado</span>}
-    </span>
   );
 }
 
