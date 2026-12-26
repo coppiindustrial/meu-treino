@@ -177,7 +177,8 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8 11V7a4 4 0 0 1 8 0v4" />
     </>
   ),
-  list: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
+  // Do tamanho do +, com os riscos perto do meio: dentro de um círculo não parece puxada para a direita.
+  list: <path d="M8.5 7h10M8.5 12h10M8.5 17h10M4.8 7h.01M4.8 12h.01M4.8 17h.01" />,
   weight: <path d="M4 20h16M6 20l2-11h8l2 11M9 9a3 3 0 0 1 6 0" />,
   grid: (
     <>

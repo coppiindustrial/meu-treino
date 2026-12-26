@@ -5706,12 +5706,6 @@ body:has(.rest-bar:not(.cardio-bar)) .cardio-bar {
   color: var(--text);
 }
 
-/* "Tudo que você mede": título com a escolha Corpo | Lista. */
-.measure-head {
-  align-items: center;
-  margin-bottom: 8px;
-}
-
 /* Peso e gordura em cartões em cima do boneco (não têm lugar no corpo). */
 .measure-cards {
   display: flex;
@@ -8219,7 +8213,7 @@ html.vt-running .screen.session-live > .topbar {
 
 /* ------------------------------------------------------------ Cabeçalho com abas de fora a fora (como o Hevy) */
 
-/* O título em cima e, embaixo, as abas (Cargas | Corpo no Progresso, Lista | Séries no treino,
+/* O título em cima e, embaixo, as abas (Lista | Séries no treino,
    Lista | Detalhado no treino concluído), presos no topo ao rolar. Sem a linha que aparece ao rolar: as abas já separam. */
 .screen > .tab-head.tabs-head,
 html.rolou .screen > .tab-head.tabs-head {
@@ -8291,12 +8285,14 @@ html.vt-running .screen > .tab-head.band-head {
   flex: 0 0 calc(100% + 40px);
 }
 
-/* Progresso (no preto): linha fina embaixo das abas, de fora a fora; o traço azul fica por cima dela. */
-.tabs-head:not(.band-head) > .line-tabs {
+/* Corpo | Lista no Progresso: as mesmas abas no meio da tela, com a linha fina de fora a fora embaixo
+   (o traço azul fica por cima dela). */
+.section-tabs {
+  margin-bottom: 16px;
   border-bottom: 1px solid #2c2c2e;
 }
 
-.tabs-head:not(.band-head) > .line-tabs > .line-tabs-bar {
+.section-tabs > .line-tabs-bar {
   bottom: -1px;
 }
 
@@ -8627,6 +8623,11 @@ html.vt-running .screen > .tab-head.band-head {
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+/* Uma linha só: sobe 0,75 px e fica no meio do ícone para o olho (a maior parte das letras é minúscula). */
+.gmenu-text:not(:has(.gmenu-sub)) {
+  padding-bottom: 1.5px;
 }
 
 .gmenu-sub {
@@ -9354,7 +9355,7 @@ html.vt-running .screen > .tab-head.band-head {
 .title-menu {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -9366,13 +9367,28 @@ html.vt-running .screen > .tab-head.band-head {
   user-select: none;
 }
 
+/* Seta azul num círculo cinza bem justo (a margem negativa deixa o desenho no centro).
+   Pela medida a seta já estaria no meio, mas as duas pontas ficam mais perto da borda e o olho a vê alta:
+   0,75 px para o lado do bico acerta. */
+.title-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2c2c2e;
+}
+
 .title-menu svg {
+  margin: -12px;
+  transform: translateY(0.75px);
   color: var(--accent);
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .title-menu[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+  transform: rotate(180deg) translateY(0.75px);
 }
 
 .title-menu:active {

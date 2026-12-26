@@ -44,7 +44,7 @@ function savedView(): MeasureView {
   }
 }
 
-/** Parte Corpo da aba Progresso (o título e o seletor ficam em Progress). */
+/** Parte Corpo da aba Progresso (o título, que é o menu, fica em Progress). */
 export function BodyPanel() {
   const entries = useLiveQuery(
     async () => (await db.bodyEntries.filter((b) => !b.deleted).toArray()).sort((a, b) => (a.date < b.date ? 1 : -1)),
@@ -56,7 +56,11 @@ export function BodyPanel() {
   const [picked, setPicked] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [view, setView] = useState<MeasureView>(savedView);
+  // Direção da entrada ao trocar entre Corpo e Lista: vazio na primeira abertura (sem animação).
+  const [enter, setEnter] = useState('');
   const changeView = (v: MeasureView) => {
+    if (v === view) return;
+    setEnter(v === 'list' ? 'from-right' : 'from-left');
     setView(v);
     try {
       localStorage.setItem(VIEW_KEY, v);
@@ -151,21 +155,22 @@ export function BodyPanel() {
           )}
 
           <section className="stack" style={{ gap: 0 }}>
-            <div className="section-head measure-head">
-              <h2 className="h2">Tudo que você mede</h2>
-              <div className={`list-seg ${view === 'list' ? 'second' : ''}`} role="tablist" aria-label="Ver as medidas">
-                {(
-                  [
-                    ['body', 'Corpo'],
-                    ['list', 'Lista'],
-                  ] as const
-                ).map(([v, label]) => (
-                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => changeView(v)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+            {/* Abas de fora a fora, com o traço azul que desliza (as mesmas de Lista | Séries). */}
+            <h2 className="sr-only">Tudo que você mede</h2>
+            <div className="line-tabs section-tabs" role="tablist" aria-label="Ver as medidas">
+              {(
+                [
+                  ['body', 'Corpo'],
+                  ['list', 'Lista'],
+                ] as const
+              ).map(([v, label]) => (
+                <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => changeView(v)}>
+                  {label}
+                </button>
+              ))}
+              <span className="line-tabs-bar" aria-hidden="true" style={{ transform: view === 'list' ? 'translateX(100%)' : 'none' }} />
             </div>
+            <div key={view} className={`seg-panel ${enter}`}>
             {view === 'body' ? (
               <MeasureBodyView available={available} selected={metric.key} onPick={choose} />
             ) : (
@@ -183,6 +188,7 @@ export function BodyPanel() {
               );
               })
             )}
+            </div>
           </section>
         </>
       )}

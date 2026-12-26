@@ -5,11 +5,11 @@ import { useDialogs } from '../components/Dialogs';
 import { MenuGroup, MenuItem } from '../components/ActionMenu';
 import { useAddWorkout, useNewWorkout } from '../components/AddWorkout';
 import { AllWorkouts } from '../components/AllWorkouts';
-import { GlassMenu } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { EmptyState, LoadingScreen } from '../components/Layout';
 import { LongPressSort } from '../components/LongPressSort';
 import { Sheet } from '../components/Sheet';
+import { TitleMenu } from '../components/TitleMenu';
 import { useCachedLiveQuery } from '../lib/liveCache';
 import { loadPrograms } from '../lib/tabData';
 import { dayMonth, fullDate, toISODate } from '../lib/format';
@@ -24,8 +24,6 @@ export function Programs() {
   // O título troca entre as rotinas e todos os treinos. Fica no endereço: voltar de um treino cai na mesma lista.
   const [params, setParams] = useSearchParams();
   const showAll = params.get('ver') === 'todos';
-  const [titleAnchor, setTitleAnchor] = useState<HTMLElement | null>(null);
-  const [titleOpen, setTitleOpen] = useState(false);
   // Outras rotinas abertas no chevron.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
@@ -112,21 +110,16 @@ export function Programs() {
   return (
     <main className="screen">
       <header className="tab-head">
-        <h1 className="h1">
-          <button
-            type="button"
-            className="title-menu"
-            aria-haspopup="menu"
-            aria-expanded={titleOpen}
-            onClick={(e) => {
-              setTitleAnchor(e.currentTarget);
-              setTitleOpen(true);
-            }}
-          >
-            {showAll ? 'Todos os treinos' : 'Treinos'}
-            <Icon name="down" size={18} stroke={2.6} />
-          </button>
-        </h1>
+        <TitleMenu
+          title={showAll ? 'Todos os treinos' : 'Treinos'}
+          value={showAll ? 'todos' : 'rotinas'}
+          options={[
+            { key: 'rotinas', label: 'Rotinas' },
+            { key: 'todos', label: 'Todos os treinos' },
+          ]}
+          onChange={(key) => view(key === 'todos')}
+          width={250}
+        />
         <div className="actions">
           {!showAll && (
             <Link to="/exercicios?buscar=1" className="glass circle" aria-label="Buscar exercício">
@@ -143,18 +136,6 @@ export function Programs() {
           </button>
         </div>
       </header>
-      <GlassMenu
-        open={titleOpen}
-        anchor={titleAnchor}
-        onClose={() => setTitleOpen(false)}
-        align="left"
-        width={250}
-        label="Ver"
-        options={[
-          { key: 'rotinas', label: 'Rotinas', checked: !showAll, onSelect: () => view(false) },
-          { key: 'todos', label: 'Todos os treinos', checked: showAll, onSelect: () => view(true) },
-        ]}
-      />
 
       {showAll && <AllWorkouts programs={programs} workouts={workouts} items={items} />}
 

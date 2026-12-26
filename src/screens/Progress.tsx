@@ -7,6 +7,7 @@ import { useCachedLiveQuery } from '../lib/liveCache';
 import { loadText } from '../lib/equipment';
 import { ExerciseThumb } from '../components/Media';
 import { Sheet } from '../components/Sheet';
+import { TitleMenu } from '../components/TitleMenu';
 import { exerciseOrMissing, normalize, useExercises, type ExerciseView } from '../lib/exercises';
 import { muscleName } from '../lib/muscles';
 import { addDays, dayMonth, num, shortDate, todayISO } from '../lib/format';
@@ -21,7 +22,7 @@ import { loadUsedExercises } from '../lib/tabData';
 type ProgressTab = 'cargas' | 'corpo';
 
 /**
- * Aba Progresso: Cargas e Corpo numa tela só. O título e o seletor ficam parados e as duas partes
+ * Aba Progresso: Cargas e Corpo numa tela só. O título é o menu que troca entre elas e as duas partes
  * ficam montadas (com os dados já carregados); trocar só desliza o conteúdo. Antes eram duas telas
  * e cada troca remontava tudo do zero: o topo sumia enquanto os dados carregavam ("pisca e volta").
  */
@@ -43,24 +44,22 @@ export function Progress() {
 
   return (
     <main className="screen tight">
-      {/* Título e as abas de fora a fora (como as do Hevy), presos no topo: a escolhida em azul, com o traço azul
-          embaixo que desliza de uma metade para a outra, e uma linha fina embaixo das abas. */}
-      <header className="tab-head tabs-head">
-        <h1 className="h1">Progresso</h1>
+      <header className="tab-head">
+        <TitleMenu
+          title={tab === 'corpo' ? 'Corpo' : 'Cargas'}
+          value={tab}
+          options={[
+            { key: 'cargas', label: 'Cargas' },
+            { key: 'corpo', label: 'Corpo' },
+          ]}
+          onChange={pick}
+          width={220}
+        />
         {tab === 'corpo' && (
           <Link to="/progresso/medidas/nova" className="glass circle" aria-label="Registrar medidas">
             <Icon name="plus" size={22} stroke={2.4} />
           </Link>
         )}
-        <div className="line-tabs" role="tablist" aria-label="Progresso">
-          <button type="button" role="tab" aria-selected={tab === 'cargas'} className={tab === 'cargas' ? 'on' : ''} onClick={() => pick('cargas')}>
-            Cargas
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'corpo'} className={tab === 'corpo' ? 'on' : ''} onClick={() => pick('corpo')}>
-            Corpo
-          </button>
-          <span className="line-tabs-bar" aria-hidden="true" style={{ transform: tab === 'corpo' ? 'translateX(100%)' : 'none' }} />
-        </div>
       </header>
       <div className={`seg-panel ${tab === 'cargas' ? enter : ''}`} hidden={tab !== 'cargas'}>
         <LoadsPanel />
